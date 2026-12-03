@@ -71,11 +71,17 @@ const DEFECTS = {
     },
   },
   'render-is-pure': {
-    why: 'the door keeps the angle of the frame before it',
+    why: "the door's angle depends on how many frames were drawn before this one",
     seed(dir) {
+      // the line inside drawFrame: the one every render() runs. There is a
+      // second assignment of the same field in shotView(), the framing helper
+      // the shots tool used, and a seed pointed there is never reached by
+      // render() — which is exactly the "red run that passes" this file exists
+      // to prevent.
       patch(path.join(dir, 'dist', 'app.js'),
-        'set.doorHinge.rotation.y = (pastTheDoor ? -2.95 : -1.55) * door;',
-        'set.doorHinge.rotation.y = set.doorHinge.rotation.y * 0.88 + (pastTheDoor ? -2.95 : -1.55) * door * 0.12;');
+        'set.doorHinge.rotation.y = openAngle * door;',
+        'set.doorHinge.rotation.y = openAngle * door ' +
+        '+ 0.05 * (window.__drawn = (window.__drawn | 0) + 1);');
     },
   },
   'type-ends-with-the-voice': {
@@ -106,6 +112,16 @@ const DEFECTS = {
       patch(path.join(dir, 'src', 'chapter.js'),
         '“So the Geng family is really like this?”',
         '“So the Geng family is really like that?”');
+    },
+  },
+  'speakers-are-named': {
+    why: 'the words are painted but nobody says who is speaking',
+    seed(dir) {
+      // the one function the drawing call and the check both read: a seed
+      // anywhere else is a patch to a copy of the code the film does not use
+      patch(path.join(dir, 'dist', 'app.js'),
+        'speakerNameFor = (n) => n && SPEAKERS[n] || ""',
+        'speakerNameFor = (n) => ""');
     },
   },
 };

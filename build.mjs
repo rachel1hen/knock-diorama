@@ -39,19 +39,26 @@ const html = `<!doctype html>
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
   #type { pointer-events: none; }
   /* the film is shot in landscape: a phone held upright gets a word about it */
-  #turn {
-    position: fixed; left: 0; right: 0; bottom: 1.5rem; margin: 0;
-    text-align: center; color: #a99c84; font: italic 500 15px/1.4 Georgia, "Times New Roman", serif;
+  #turn, #text {
+    position: fixed; left: 0; right: 0; bottom: 0.7rem; margin: 0;
+    text-align: center; color: #8d8271; font: italic 500 13px/1.4 Georgia, "Times New Roman", serif;
   }
+  /* one line at a time: two would sit on the painted words, which end 76 px
+     above the bottom of the frame */
   @media (orientation: landscape) { #turn { display: none; } }
+  @media (orientation: portrait) { #text { display: none; } }
 </style>
 </head>
 <body>
 <div id="wrap">
-  <canvas id="stage" role="img" aria-label="The Knock, chapter two: a diorama film, one shot per line of the chapter"></canvas>
+  <canvas id="stage" role="img" aria-label="The Knock, chapter two: a diorama film, one shot for every line of the chapter"></canvas>
   <canvas id="type" width="1600" height="900"></canvas>
 </div>
 <p id="turn">Turn your phone sideways: the film is shot in landscape.</p>
+<!-- the picture carries the chapter's narration — see README.md, "what a shot
+     can and cannot show" — so the chapter's own words are named here, where a
+     viewer can find them, rather than painted a second time over the picture -->
+<p id="text">One shot for every line of the chapter; the chapter's words ship beside the film as chapter-transcript.md</p>
 <script src="./dist/app.js"></script>
 </body>
 </html>

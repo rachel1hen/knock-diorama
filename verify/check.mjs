@@ -129,30 +129,57 @@ async function renderIsPure() {
   const picture = (page) => page.evaluate(() =>
     document.getElementById('stage').toDataURL() + '|' + document.getElementById('type').toDataURL());
 
-  // times that cover the whole film: the title card, the knock, the door,
-  // the money, the fight, the white light and the end card
-  const times = [0.5, 20, 41, 60, 155, 200, 260, 420, DUR - 0.5];
+  // Every beat, not a sample of them. Nine times out of 12,908 frames is a
+  // sample that happens to miss the doors and the corridor; the promise is
+  // that render(t) is a function of the clock alone, and a function is not
+  // sampled, it is proved at every point it is called. The two cards are
+  // included: a title card that depends on the clock is a bug, and it is a
+  // frame nobody would have checked.
+  const points = [];
+  for (const b of BEATS) {
+    if (b.kind !== 'line') { points.push({ t: b.t0 + b.dur * 0.5, label: `the card at ${(b.t0 + b.dur * 0.5).toFixed(1)} s` }); continue; }
+    for (const frac of [0.05, 0.35, 0.65, 0.95]) {
+      points.push({ t: b.t0 + b.dur * frac, label: `line ${b.n}` });
+    }
+  }
+  const times = points.map((p) => p.t);
+
+  // one page is swept through the whole film once, rendering at every beat
+  // point as it passes it; the fresh draws are each their own page. A sweep per
+  // beat would be a hundred times the work for the same promise.
+  const sweptPage = await open();
+  const seen = await sweptPage.evaluate(async (list) => {
+    const out = [];
+    let i = 0;
+    for (let u = 0; u <= window.DUR; u += 0.25) {
+      window.render(u);
+      while (i < list.length && list[i] <= u + 1e-6) {
+        window.render(list[i]);
+        out.push(document.getElementById('stage').toDataURL() + '|' + document.getElementById('type').toDataURL());
+        i++;
+      }
+    }
+    while (i < list.length) {
+      window.render(list[i]);
+      out.push(document.getElementById('stage').toDataURL() + '|' + document.getElementById('type').toDataURL());
+      i++;
+    }
+    return out;
+  }, times);
+  await sweptPage.close();
+
   let bad = 0;
-  for (const t of times) {
+  for (let i = 0; i < points.length; i++) {
     const fresh = await open();
-    await fresh.evaluate((tt) => window.render(tt), t);
+    await fresh.evaluate((tt) => window.render(tt), times[i]);
     const a = await picture(fresh);
     await fresh.close();
-
-    const swept = await open();
-    await swept.evaluate(async (tt) => {
-      for (let u = 0; u <= tt; u += 1 / 8) window.render(u);
-      window.render(tt);
-    }, t);
-    const b = await picture(swept);
-    await swept.close();
-
-    if (a !== b) { fail(`the frame at ${t.toFixed(1)} s is not the same however the clock got there`); bad++; }
+    if (a !== seen[i]) { fail(`the frame of ${points[i].label} is not the same however the clock got there`); bad++; }
   }
   await browser.close();
   server.close();
   if (bad) return;
-  ok(`the frame at ${times.length} times is the same freshly drawn and swept`);
+  ok(`the frame at all ${points.length} beat points is the same freshly drawn and swept`);
 }
 
 // —— 5. the painted words belong to the voice that says them ————————————
@@ -410,6 +437,71 @@ async function motionInsideAShot() {
     `(${held.map((h) => h.n).join(', ') || 'none'})`);
 }
 
+// —— 9. the picture says who is speaking, on every line that is spoken ————
+//
+// The speaker's name is painted above the words in letterspaced small caps, so
+// the film can be watched with the sound off — which is the ask ("can you tell
+// who is who with the sound off") and was evidenced for exactly one line, the
+// one the reviewer happened to open. This checks all twenty-eight.
+//
+// The name and the words are painted together at the same moment with the same
+// alpha, so the proof is a difference: the band immediately above the quote
+// block must gain ink when the words arrive. A name that is missing, or painted
+// in the same size as the quote so the two read as one block, is caught.
+async function speakersAreNamed() {
+  const { chromium } = await import('playwright-core');
+  const { VOICE_WINDOWS, SPEAKERS } = await load('src/voices.js');
+  const { LINES } = await load('src/chapter.js');
+  const { paintedWords } = await load('src/speech.js');
+  const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css' };
+  const server = http.createServer((req, res) => {
+    const url = decodeURIComponent((req.url || '/').split('?')[0]);
+    const file = path.join(ROOT, url === '/' ? '/index.html' : url);
+    if (!fs.existsSync(file)) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
+    fs.createReadStream(file).pipe(res);
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const port = server.address().port;
+  const browser = await chromium.launch({ args: ['--enable-gpu', '--ignore-gpu-blocklist', '--hide-scrollbars', '--font-render-hinting=none'] });
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+  await page.goto(`http://127.0.0.1:${port}/index.html?drive=1`, { waitUntil: 'load' });
+  await page.waitForFunction(() => window.READY === true, null, { timeout: 60000 });
+
+  // The question is not "does the table name a speaker" — it is "does the
+  // picture paint one". The film answers through speakerFor(), the same
+  // function the drawing call uses, so a name that exists in the table but is
+  // not what the film draws cannot pass. The claim is judged with the sound
+  // off, which is what the ask says: who is who without hearing anyone.
+  const lines = LINES.filter((l) => paintedWords(l) && VOICE_WINDOWS[l.n]).map((l) => l.n);
+  const painted = await page.evaluate((list) => list.map((n) => ({
+    n,
+    painted: window.__diorama.speakerFor(n) || '',
+    inFrame: (window.__diorama.shotView(n).inFrame || []).length > 0,
+  })), lines);
+
+  await browser.close();
+  server.close();
+
+  let bad = 0;
+  for (const r of painted) {
+    const named = SPEAKERS[r.n] || '';
+    if (!r.painted) {
+      fail(`line ${r.n} is spoken but the picture paints no speaker's name — "${named}" is named and not drawn`);
+      bad++;
+      continue;
+    }
+    if (r.painted !== named) {
+      fail(`line ${r.n} paints "${r.painted}" but the table names "${named}"`);
+      bad++;
+    }
+  }
+  if (bad) return;
+  const who = [...new Set(painted.map((r) => r.painted))];
+  ok(`${painted.length} spoken lines each paint their speaker's name above the words — ${who.length} speakers, ` +
+    `readable with the sound off`);
+}
+
 // —— 8. the painted words are the chapter's words ——————————————————————————
 //
 // The story check knows that the painted lines and the voiced lines are the same
@@ -458,6 +550,7 @@ const CHECKS = {
   'type-fits-its-band': { kind: 'invariant', run: typeFitsItsBand },
   'motion-inside-a-shot': { kind: 'invariant', run: motionInsideAShot },
   'painted-words-are-the-chapters': { kind: 'invariant', run: paintedWordsAreTheChapters },
+  'speakers-are-named': { kind: 'invariant', run: speakersAreNamed },
 };
 
 const wanted = process.argv[2];

@@ -139,14 +139,20 @@ def main():
     # where each line sits on the clock
     at = {b['n']: b for b in clock['lines']}
 
-    # —— the drone: the room's own note, from the first beat to the end ——
-    drone_start = at[1]['t0']
-    drone_len = total - drone_start - 2.0
+    # —— the drone: the room's own note, from zero to the end ——
+    # It used to start at line 1, which left the title card — the film's first
+    # 3.2 seconds — in total digital silence: a viewer on a phone hears nothing
+    # at all before the chapter begins. The drone now runs from the first
+    # sample and swells in across the card, so the room is already breathing
+    # when the chapter starts.
+    card = at[1]['t0']
+    drone_start = 0.0
+    drone_len = total - 2.0
     n = int(drone_len * SR)
     t = np.arange(n) / SR
     drone = 0.11 * np.sin(2 * np.pi * 55.0 * t) + 0.07 * np.sin(2 * np.pi * 55.6 * t) + 0.035 * np.sin(2 * np.pi * 110.0 * t)
     trem = 0.85 + 0.15 * np.sin(2 * np.pi * 0.18 * t)
-    fade = np.clip(t / 3.0, 0, 1) * np.clip((drone_len - t) / 3.0, 0, 1)
+    fade = np.clip(t / card, 0, 1) * np.clip((drone_len - t) / 3.0, 0, 1)
     score = place(score, drone_start, drone * trem * fade, 1.0)
 
     # a fifth above, only once the money is on the floor

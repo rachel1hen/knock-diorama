@@ -292,7 +292,7 @@ function drawFrame(t) {
   const painted = paintedFor(line);
   if (painted) {
     drawLine(tctx, TW, TH, painted.text, typeAlpha(t, k, painted), painted.quoted,
-      line ? SPEAKERS[line.n] || '' : '', TYPE_SIZE.get(beat.n) || 0);
+      speakerNameFor(line ? line.n : 0), TYPE_SIZE.get(beat.n) || 0);
   }
 }
 
@@ -310,6 +310,10 @@ function frame(t) {
 
 window.DUR = DUR;
 window.render = (t) => { frame(t); };
+
+// Who the picture says is talking, on a line. One function, so the drawing call
+// and the check that reads it can never disagree.
+const speakerNameFor = (n) => (n && SPEAKERS[n]) || '';
 
 /**
  * Can the camera see an actor? An actor is in the frame when it is on the
@@ -441,6 +445,10 @@ window.__diorama = {
   shotView,
   // the layout of the words on a line, so a tool can measure what is painted
   typeLayout: (text, quoted) => layoutFor(tctx, quoted ? `“${text}”` : text, TW, TH),
+  // the name the picture paints above the words for a line, read through the
+  // same function the drawing call uses, so a check that proves every spoken
+  // line says who is talking proves it about the film and not about the table
+  speakerFor: (n) => speakerNameFor(n),
   // the layout of a line as the film draws it: the size its run holds
   typeLayoutFor: (n) => {
     const line = LINES.find((l) => l.n === n);

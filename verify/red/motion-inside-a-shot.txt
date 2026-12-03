@@ -24,12 +24,12 @@
     18    7.16       0.00%       0.00
     19    8.22       0.00%       0.00
     20    9.38       0.00%       0.00
-    21   16.00      11.76%       9.04
+    21   16.00       6.00%       4.34
     22    3.02       0.00%       0.00
     23    3.99       0.00%       0.00
     24    8.20       0.00%       0.00
     25    5.15       0.00%       0.00
-    26   13.02      31.62%      21.59
+    26   13.02      31.49%      21.74
     27    7.07       0.00%       0.00
     28    8.22      18.59%       8.31
     29    6.30       0.00%       0.00
@@ -42,7 +42,7 @@
     36    2.68       0.00%       0.00
     37    2.60       0.00%       0.00
     38    5.92       0.00%       0.00
-    39    2.68       0.45%       0.19
+    39    2.68       0.45%       0.18
     40    4.38       0.00%       0.00
     41   13.71       0.00%       0.00
     42    6.30       0.00%       0.00
@@ -54,17 +54,17 @@
     48   10.92       0.00%       0.00
     49   10.92       0.00%       0.00
     50    5.15       0.00%       0.00
-    51    7.45      39.36%      17.45
-    52    2.60      53.08%      21.19
+    51    7.45      39.48%      17.54
+    52    2.60      53.06%      21.12
     53    6.30       0.00%       0.00
-    54    8.22      80.47%      53.37
+    54    8.22      49.94%      29.73
     55    3.71       0.00%       0.00
     56    5.92       0.00%       0.00
     57   11.30       0.00%       0.00
     58    5.09       0.00%       0.00
     59    6.30       0.00%       0.00
-    60    4.76      19.29%      10.74
-    61   13.22      97.34%      81.01
+    60    4.76      19.38%      10.77
+    61   13.22      97.30%      80.97
     62   10.15       0.00%       0.00
     63    5.92       0.00%       0.00
     64    2.68       0.00%       0.00
@@ -138,7 +138,7 @@ FAIL line 70 is 14.8 s long and changes 0.00% of the frame from its first frame 
 FAIL line 71 is 15.9 s long and changes 0.00% of the frame from its first frame to its last
 
 motion-inside-a-shot FAILED
-(node:17920) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/shahm/AppData/Local/Temp/knock-red-motion-inside-a-shot/src/chapter.js is not specified and it doesn't parse as CommonJS.
+(node:20320) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/shahm/AppData/Local/Temp/knock-red-motion-inside-a-shot/src/chapter.js is not specified and it doesn't parse as CommonJS.
 Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
 To eliminate this warning, add "type": "module" to C:\Users\shahm\package.json.
 (Use `node --trace-warnings ...` to show where the warning was created)

@@ -14,3 +14,7 @@ out/mix.wav
 # the checks are build numbers: the sheets and the measurements, not the
 # films they were measured from
 out/checks/
+
+# the renderer's scratch: the segment directory it joins from, and the log
+out/.segs-*/
+out/stdout

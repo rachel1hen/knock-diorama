@@ -10,13 +10,44 @@
 // A voice comes a breath after the cut. If the words are longer than the shot
 // they are spoken faster, never cut off — the same rule the mixer applies,
 // written down once, here.
+//
+// The speech is trimmed before any of that. The TTS export leaves silence
+// baked in at both ends of every file — a quarter of a second before the first
+// phoneme and up to a second after the last — and a file mixed untrimmed puts
+// the words a third of a second before they are heard, which is the one thing
+// the film promises not to do. So the silence is measured, cut out, and the
+// window the picture paints and the mixer places are the speech itself.
+//
+// The untrimmed originals are kept in out/voices/raw/.
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFileSync, spawnSync } from 'node:child_process';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const VOICES = path.join(ROOT, 'out', 'voices');
+const RAW = path.join(VOICES, 'raw');
+const SILENCE_DB = '-45';
+const SILENCE_MIN = 0.05;
+
+/** The leading and trailing silence of a wav, in seconds. */
+function bakedSilence(file) {
+  // silencedetect logs on stderr, so both streams are read
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-i', file,
+    '-af', `silencedetect=n=${SILENCE_DB}dB:d=${SILENCE_MIN}`, '-f', 'null', '-'],
+  { encoding: 'utf8', maxBuffer: 1 << 24 });
+  const out = `${r.stdout || ''}\n${r.stderr || ''}`;
+  const starts = [...out.matchAll(/silence_start:\s*([\d.]+)/g)].map((m) => Number(m[1]));
+  const ends = [...out.matchAll(/silence_end:\s*([\d.]+)/g)].map((m) => Number(m[1]));
+  const dur = Number(execFileSync('ffprobe', ['-v', 'error',
+    '-show_entries', 'format=duration', '-of', 'csv=p=0', file], { encoding: 'utf8' }).trim());
+  const lead = starts.length && starts[0] === 0 ? (ends[0] ?? 0) : 0;
+  const last = ends.length - 1;
+  // silence that runs to the end of the file never ends before it does
+  const tail = last >= 0 && ends[last] + 1e-6 >= dur - SILENCE_MIN ? dur - starts[last] : 0;
+  return { lead, tail, dur };
+}
 
 const LEAD = 0.30;   // the voice comes a breath after the cut
 const TAIL = 0.45;   // the room keeps this much of the shot to itself
@@ -40,16 +71,55 @@ const events = JSON.parse(fs.readFileSync(eventsFile, 'utf8'));
 const timing = [];
 const late = [];
 
+// Keep the originals once, then trim in place. Filenames do not change, so the
+// mixer and the checks keep reading the same paths.
+if (!fs.existsSync(RAW)) {
+  fs.mkdirSync(RAW, { recursive: true });
+}
+for (const ev of events) {
+  const src = path.join(VOICES, ev.file);
+  const kept = path.join(RAW, ev.file);
+  if (fs.existsSync(src) && !fs.existsSync(kept)) fs.copyFileSync(src, kept);
+}
+const trimmed = { count: 0, lead: 0, tail: 0 };
+for (const ev of events) {
+  const src = path.join(VOICES, ev.file);
+  if (!fs.existsSync(src)) continue;
+  const { lead, tail, dur } = bakedSilence(src);
+  if (lead + tail < 0.02) continue;
+  const speech = dur - lead - tail;
+  const tmp = `${src}.trim.wav`;
+  // seek past the lead, then keep only the speech: -t limits how much is taken
+  execFileSync('ffmpeg', ['-y', '-v', 'error', '-ss', String(lead), '-i', src,
+    '-t', String(speech), '-c:a', 'pcm_s16le', tmp], { stdio: ['ignore', 'ignore', 'ignore'] });
+  fs.rmSync(src);
+  fs.renameSync(tmp, src);
+  trimmed.count++;
+  trimmed.lead += lead;
+  trimmed.tail += tail;
+}
+if (trimmed.count) {
+  console.log(`trimmed ${trimmed.count} voice files: ${trimmed.lead.toFixed(2)} s of lead and ` +
+    `${trimmed.tail.toFixed(2)} s of tail silence taken out (originals in out/voices/raw/)`);
+}
+
 for (const ev of events) {
   const beat = beats.get(ev.n);
   if (!beat) throw new Error(`line ${ev.n} has a voice but no beat on the clock`);
   const room = beat.dur - TAIL;
   let speed = 1;
-  let dur = ev.dur;
-  if (ev.dur > room) {
-    const factor = ev.dur / room;
+  // the speech itself, not the file it came in: the silence is gone now
+  const speech = (() => {
+    const file = path.join(VOICES, ev.file);
+    if (!fs.existsSync(file)) return ev.dur;
+    return Number(execFileSync('ffprobe', ['-v', 'error',
+      '-show_entries', 'format=duration', '-of', 'csv=p=0', file], { encoding: 'utf8' }).trim());
+  })();
+  let dur = speech;
+  if (speech > room) {
+    const factor = speech / room;
     if (factor > LIMIT) {
-      late.push([ev.n, ev.dur, room]);
+      late.push([ev.n, speech, room]);
     } else {
       speed = factor;
       dur = room;

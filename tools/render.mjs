@@ -115,10 +115,19 @@ await Promise.all([...Array(WORKERS)].map(async (_, w) => {
   if (a >= b) return;
 
   const { browser, page, errors } = await openPage();
+  // The picture is painted from an RGB canvas, and ffmpeg converts RGB to
+  // YUV assuming FULL range unless told otherwise — so the film was delivered
+  // as yuvj420p with the pc flag, on flat art whose blacks are near zero and
+  // whose one flare blows 43% of the frame. A player that honours the flag
+  // shows it; one that ignores it crushes the shadows and clips the flare. The
+  // platform for this film is h264 yuv420p, so the range and the colour are
+  // said out loud here rather than left to the encoder's default.
   const ff = spawn('ffmpeg', [
     '-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS),
     '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '14',
-    '-pix_fmt', 'yuv420p', `seg_${w}.mp4`,
+    '-pix_fmt', 'yuv420p', '-color_range', 'tv',
+    '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
+    `seg_${w}.mp4`,
   ], { cwd: segDir, stdio: ['pipe', 'inherit', 'inherit'] });
   let dead = null;
   ff.on('error', (e) => { dead = e.message; });
