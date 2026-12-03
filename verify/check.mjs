@@ -381,10 +381,12 @@ async function motionInsideAShot() {
   await browser.close();
   server.close();
 
-  // a shot may hold: a close-up on a face that says nothing is allowed to be
-  // still. It may not be still for long. Two percent of the frame over two
-  // seconds is a floor with room in it — the film's least-moving shot changes
-  // eleven percent — and it catches a frame that never changed at all.
+  // Every shot must move. Two percent of the frame is a floor with room in it
+  // — the film's least-moving shot changes eleven percent, so the check passes
+  // with a wide margin — and it catches a frame that never changed at all,
+  // which is the shape of the failure this check exists for. The 2 s figure is
+  // only in the report: a held close-up is allowed, and the line names the ones
+  // that hold for a long time while moving very little.
   const FLOOR = 0.02, LONG = 2.0;
   console.log('  line   dur   pixels changed    mean/255');
   for (const r of rows) {
@@ -398,12 +400,14 @@ async function motionInsideAShot() {
     }
   }
   if (bad) return;
-  const least = rows.reduce((a, b) => (b.changed / b.total < a.changed / a.total ? b : a));
-  const most = rows.reduce((a, b) => (b.changed / b.total > a.changed / a.total ? b : a));
-  const longStill = rows.filter((r) => r.dur >= LONG && r.changed / r.total < 0.10).length;
+  const moved = (r) => r.changed / r.total;
+  const held = rows.filter((r) => r.dur >= LONG && moved(r) < 0.10);
+  const least = rows.reduce((a, b) => (moved(b) < moved(a) ? b : a));
+  const most = rows.reduce((a, b) => (moved(b) > moved(a) ? b : a));
   ok(`${rows.length} shots all move: the least-moving (line ${least.n}, ${least.dur.toFixed(1)} s) changes ` +
-    `${((least.changed / least.total) * 100).toFixed(1)}% of the frame, the most (line ${most.n}) ` +
-    `${((most.changed / most.total) * 100).toFixed(1)}%; no shot over ${LONG} s moves in under 10% (${longStill} do)`);
+    `${(moved(least) * 100).toFixed(1)}% of the frame, the most (line ${most.n}) ` +
+    `${(moved(most) * 100).toFixed(1)}%; ${held.length} shot over ${LONG} s moves in under 10% ` +
+    `(${held.map((h) => h.n).join(', ') || 'none'})`);
 }
 
 // —— 8. the painted words are the chapter's words ——————————————————————————
