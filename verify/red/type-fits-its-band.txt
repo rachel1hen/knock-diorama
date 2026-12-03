@@ -1,0 +1,68 @@
+# type-fits-its-band
+# the defect: the painted words ride the bottom edge of the frame
+# run: node verify/check.mjs type-fits-its-band
+# exit code: 1
+# type-fits-its-band (invariant)
+FAIL line 1 runs to 1107 px of the frame, inside the last 40 px
+FAIL line 6 runs to 1107 px of the frame, inside the last 40 px
+FAIL line 8 runs to 1098 px of the frame, inside the last 40 px
+FAIL line 11 runs to 1107 px of the frame, inside the last 40 px
+FAIL line 13 runs to 1107 px of the frame, inside the last 40 px
+FAIL line 16 runs to 1098 px of the frame, inside the last 40 px
+FAIL line 17 runs to 1098 px of the frame, inside the last 40 px
+FAIL line 18 runs to 1098 px of the frame, inside the last 40 px
+FAIL line 21 runs to 1107 px of the frame, inside the last 40 px
+FAIL line 22 runs to 1107 px of the frame, inside the last 40 px
+FAIL line 24 runs to 1098 px of the frame, inside the last 40 px
+FAIL line 26 runs to 1098 px of the frame, inside the last 40 px
+FAIL line 27 runs to 1098 px of the frame, inside the last 40 px
+FAIL line 30 runs to 1098 px of the frame, inside the last 40 px
+FAIL line 32 runs to 1098 px of the frame, inside the last 40 px
+FAIL line 34 runs to 1098 px of the frame, inside the last 40 px
+FAIL line 35 runs to 1098 px of the frame, inside the last 40 px
+FAIL line 36 runs to 1098 px of the frame, inside the last 40 px
+FAIL line 37 runs to 1098 px of the frame, inside the last 40 px
+FAIL line 39 runs to 1107 px of the frame, inside the last 40 px
+FAIL line 41 runs to 1098 px of the frame, inside the last 40 px
+FAIL line 46 runs to 1098 px of the frame, inside the last 40 px
+FAIL line 49 runs to 1098 px of the frame, inside the last 40 px
+FAIL line 55 runs to 1107 px of the frame, inside the last 40 px
+FAIL line 58 runs to 1098 px of the frame, inside the last 40 px
+FAIL line 64 runs to 1107 px of the frame, inside the last 40 px
+FAIL line 67 runs to 1107 px of the frame, inside the last 40 px
+FAIL line 69 runs to 1107 px of the frame, inside the last 40 px
+  line chars rows  size  cap  ink at 320  ink at 568  top  bottom
+     1    39    2   124   87       203 cap 14.5 / 25.7   837   1080
+     6    17    1   124   87       168 cap 14.5 / 25.7   983   1080
+     8    59    2    81   57       238 cap 9.4 / 16.8   921   1080
+    11    22    1   124   87       229 cap 14.5 / 25.7   983   1080
+    13    48    2   124   87       234 cap 14.5 / 25.7   837   1080
+    16    86    3    81   57       243 cap 9.4 / 16.8   826   1080
+    17    26    1    81   57       147 cap 9.4 / 16.8  1017   1080
+    18    95    3    81   57       212 cap 9.4 / 16.8   826   1080
+    21    32    2   124   87       222 cap 14.5 / 25.7   837   1080
+    22    27    2   124   87       186 cap 14.5 / 25.7   837   1080
+    24   113    3    81   57       234 cap 9.4 / 16.8   826   1080
+    26    98    3    81   57       220 cap 9.4 / 16.8   826   1080
+    27     4    1    81   57        47 cap 9.4 / 16.8  1017   1080
+    30    74    2    81   57       242 cap 9.4 / 16.8   921   1080
+    32    61    2    81   57       239 cap 9.4 / 16.8   921   1080
+    34   117    3    81   57       243 cap 9.4 / 16.8   826   1080
+    35   145    4    81   57       237 cap 9.4 / 16.8   730   1080
+    36    19    1    81   57       122 cap 9.4 / 16.8  1017   1080
+    37    11    1    81   57        90 cap 9.4 / 16.8  1017   1080
+    39    17    1   124   87       172 cap 14.5 / 25.7   983   1080
+    41   183    5    81   57       230 cap 9.4 / 16.8   635   1080
+    46    66    2    81   57       211 cap 9.4 / 16.8   921   1080
+    49    54    2    81   57       216 cap 9.4 / 16.8   921   1080
+    55    37    2   124   87       238 cap 14.5 / 25.7   837   1080
+    58    47    2    81   57       233 cap 9.4 / 16.8   921   1080
+    64    23    1   124   87       228 cap 14.5 / 25.7   983   1080
+    67    12    1   124   87       124 cap 14.5 / 25.7   983   1080
+    69     9    1   124   87        93 cap 14.5 / 25.7   983   1080
+
+type-fits-its-band FAILED
+(node:14140) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/shahm/AppData/Local/Temp/knock-red-type-fits-its-band/src/chapter.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Users\shahm\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)

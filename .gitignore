@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.venv-voice/
+out/frames/
+/shots/
+# the run's own bookkeeping — STATE, the review rounds, the judge's findings and
+# the scratch frames — lives beside the tree and not in it: it is the record of
+# how the film was made, not the film
+.100x/
+# the masters are big and the release carries them, not git: a render here
+# leaves a 527 MB mp4 and a 104 MB mix that GitHub would refuse
+*.mp4
+out/mix.wav
+# the checks are build numbers: the sheets and the measurements, not the
+# films they were measured from
+out/checks/

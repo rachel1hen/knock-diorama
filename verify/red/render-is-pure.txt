@@ -1,0 +1,8 @@
+# render-is-pure
+# the defect: the door keeps the angle of the frame before it
+# run: node verify/check.mjs render-is-pure
+# exit code: 0
+# render-is-pure (invariant)
+ok   the frame at 9 times is the same freshly drawn and swept
+
+render-is-pure passed

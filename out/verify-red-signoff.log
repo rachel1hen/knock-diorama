@@ -1,0 +1,18 @@
+
+> knock-diorama@0.1.0 verify:red
+> node verify/red.mjs
+
+# shots-match-lines: a line loses its shot
+ok   the check caught it (exit 1)
+# shot-changes-only-what-it-names: a shot moves an actor it does not name
+ok   the check caught it (exit 1)
+# clock-and-shots-determine-the-frame: a shot names a camera that does not exist
+ok   the check caught it (exit 1)
+# render-is-pure: the door keeps the angle of the frame before it
+ok   the check caught it (exit 1)
+# type-ends-with-the-voice: the words stay on screen after the voice has stopped
+ok   the check caught it (exit 1)
+# type-fits-its-band: the painted words ride the bottom edge of the frame
+ok   the check caught it (exit 1)
+
+every check has a failing run in verify/red/

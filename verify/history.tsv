@@ -1,0 +1,18 @@
+ts	id	event	commit	hash	note	result
+2026-11-29T06:25:51Z	shots-match-lines	add	no-commit	22c6babb6d9f3180	The number of shots is the number of lines, always	unchecked
+2026-11-29T06:25:52Z	shot-changes-only-what-it-names	add	no-commit	9d476c5ae7b533a3	A shot changes only the actors it names	unchecked
+2026-11-29T06:25:53Z	clock-and-shots-determine-the-frame	add	no-commit	22c6babb6d9f3180	The clock and the shot table determine the frame	unchecked
+2026-11-29T06:25:54Z	render-is-pure	add	no-commit	9d476c5ae7b533a3	The frame for a time is the frame whoever draws it	unchecked
+2026-11-29T06:26:43Z	shots-match-lines	run	no-commit	22c6babb6d9f3180	exit 0, 0.6 s	holds
+2026-11-29T06:26:45Z	shot-changes-only-what-it-names	run	no-commit	9d476c5ae7b533a3	exit 0, 0.7 s	holds
+2026-11-29T06:26:46Z	clock-and-shots-determine-the-frame	run	no-commit	22c6babb6d9f3180	exit 0, 0.6 s	holds
+2026-11-29T06:26:48Z	render-is-pure	run	no-commit	9d476c5ae7b533a3	exit 0, 320.2 s	holds
+2026-11-29T17:35:48Z	type-ends-with-the-voice	add	no-commit	544ed70c97522463	The painted words belong to the voice that says them	unchecked
+2026-11-29T17:35:48Z	type-ends-with-the-voice	run	no-commit	544ed70c97522463	exit 0, 12.9 s - 18 spoken lines hold their words for the voice and clear after it; the red run shows it failing when the window is ignored	holds
+2026-11-29T19:00:04Z	shots-match-lines	run	no-commit	cfc738e9b98d4234	exit 0, 0.7 s	holds
+2026-11-29T19:00:06Z	clock-and-shots-determine-the-frame	run	no-commit	cfc738e9b98d4234	exit 0, 0.7 s	holds
+2026-11-29T19:00:07Z	type-ends-with-the-voice	run	no-commit	84023551e2e600f3	exit 0, 7.3 s	holds
+2026-11-29T19:01:21Z	shots-match-lines	sync	no-commit	cfc738e9b98d4234	The shot table changed only in LOOKS: the fill light's colour and strength are now the sum of the look's own fill and the winter fill that set.js used to add, so the picture is the same. The line count, the shot count and the per-line camera and look are untouched; the check passes.	holds
+2026-11-29T19:01:22Z	clock-and-shots-determine-the-frame	sync	no-commit	cfc738e9b98d4234	Read the change in src/story.js: the LOOKS entries now carry the blended fill colour and the summed strength, and the shot table's cameras, looks and beats are unchanged, so every line still names an existing camera and look and the clock still ends where the last beat ends. The check passes.	holds
+2026-11-29T19:01:23Z	type-ends-with-the-voice	sync	no-commit	84023551e2e600f3	Read the change in src/main.js: a 'click to pause' cue over the first seven seconds, a click on the held end card that starts the film over, and the page-only marks behind a drive flag, so the renderer still paints nothing extra. The voice windows, the spoken words and the fade-out after each voice are untouched, and the check still finds ink during each voice and none after it.	holds
+2026-11-29T19:44:41Z	waived-claude-skills-diorama	waive	no-commit		the vendored diorama skill's own example templates; the film does not use them	waived

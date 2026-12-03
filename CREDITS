@@ -1,0 +1,34 @@
+THE KNOCK — a diorama
+chapter two of the story, told as a model of the room it happens in
+
+
+THE FILM
+written, modelled and scored in code
+three.js r170 — MIT — https://threejs.org
+the diorama templates are vendored in this folder
+
+
+IMAGE
+every room, figure, light and banknote drawn in code — no photographs, no
+samples, nothing fetched over the network
+
+
+TYPE
+Georgia — a system font, drawn by the browser
+the title and end cards use the same face
+
+
+VOICE
+Kokoro v1.0 (hexgrad), the optimised ONNX export by Taylor Chu
+Apache 2.0 — the model and the voices are third-party assets
+English voices: am_echo, af_aoede, am_michael, am_puck, am_fenrir, am_eric,
+am_sky — one per character, chosen for shape rather than realism
+
+
+MUSIC
+composed in code (numpy); played back as written
+
+
+TEXT
+adapted from chapter two of the story
+the text belongs to its author and is not covered by the licence in this folder

@@ -1,0 +1,140 @@
+// Seed one defect per property and keep the failing run.
+//
+//   node verify/red.mjs
+//
+// A check that has never failed proves nothing, so each property gets a
+// throwaway copy of the code with one flaw in it, and the check has to catch
+// it. The output of each failing run is kept in verify/red/<id>.txt.
+
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const RED = path.join(ROOT, 'verify', 'red');
+fs.mkdirSync(RED, { recursive: true });
+
+const copy = (from, to) => {
+  fs.mkdirSync(path.dirname(to), { recursive: true });
+  fs.cpSync(from, to, { recursive: true });
+};
+
+/** A copy of the code, with node_modules linked so the checks can run. */
+function makeTree(name) {
+  const dir = path.join(os.tmpdir(), `knock-red-${name}`);
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.mkdirSync(dir, { recursive: true });
+  copy(path.join(ROOT, 'src'), path.join(dir, 'src'));
+  copy(path.join(ROOT, 'verify'), path.join(dir, 'verify'));
+  copy(path.join(ROOT, 'dist'), path.join(dir, 'dist'));
+  copy(path.join(ROOT, 'source'), path.join(dir, 'source'));
+  copy(path.join(ROOT, 'index.html'), path.join(dir, 'index.html'));
+  try {
+    execFileSync('cmd', ['/c', 'mklink', '/J', path.join(dir, 'node_modules'), path.join(ROOT, 'node_modules')], { stdio: 'ignore' });
+  } catch {
+    // fall back to a copy; it is slower but works without junctions
+    copy(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules'));
+  }
+  return dir;
+}
+
+/** Swap one piece of text in a copied file. */
+function patch(file, from, to) {
+  const p = path.join(file);
+  const text = fs.readFileSync(p, 'utf8');
+  if (!text.includes(from)) throw new Error(`cannot seed the defect: "${from}" is not in ${p}`);
+  fs.writeFileSync(p, text.replace(from, to));
+}
+
+const DEFECTS = {
+  'shots-match-lines': {
+    why: 'a line loses its shot',
+    seed(dir) {
+      patch(path.join(dir, 'src', 'story.js'), '  25: { cam:', '  // 25: { cam:');
+      patch(path.join(dir, 'src', 'story.js'), "look: 'warm', beat: { mother: [2.5, 0.9, 'stand'] } },", '');
+    },
+  },
+  'shot-changes-only-what-it-names': {
+    why: 'a shot moves an actor it does not name',
+    seed(dir) {
+      patch(path.join(dir, 'src', 'scene', 'staging.js'),
+        '  for (const [who, spec] of Object.entries((shot && shot.beat) || {})) {',
+        '  for (const who of Object.keys(state)) state[who].x += 0.01;\n  for (const [who, spec] of Object.entries((shot && shot.beat) || {})) {');
+    },
+  },
+  'clock-and-shots-determine-the-frame': {
+    why: 'a shot names a camera that does not exist',
+    seed(dir) {
+      patch(path.join(dir, 'src', 'story.js'), "21: { cam: 'spill'", "21: { cam: 'nowhere'");
+    },
+  },
+  'render-is-pure': {
+    why: 'the door keeps the angle of the frame before it',
+    seed(dir) {
+      patch(path.join(dir, 'dist', 'app.js'),
+        'set.doorHinge.rotation.y = (pastTheDoor ? -2.95 : -1.55) * door;',
+        'set.doorHinge.rotation.y = set.doorHinge.rotation.y * 0.88 + (pastTheDoor ? -2.95 : -1.55) * door * 0.12;');
+    },
+  },
+  'type-ends-with-the-voice': {
+    why: 'the words stay on screen after the voice has stopped',
+    seed(dir) {
+      patch(path.join(dir, 'dist', 'app.js'),
+        'const fout = Math.min(1, Math.max(0, (painted.to + TYPE_OUT - t) / TYPE_OUT));',
+        'const fout = 1;');
+    },
+  },
+  'type-fits-its-band': {
+    why: 'the painted words ride the bottom edge of the frame',
+    seed(dir) {
+      patch(path.join(dir, 'dist', 'app.js'), 'var BOTTOM = 0.93;', 'var BOTTOM = 1.0;');
+    },
+  },
+  'motion-inside-a-shot': {
+    why: 'the camera never pushes in, so the picture stands still for the whole shot',
+    seed(dir) {
+      patch(path.join(dir, 'dist', 'app.js'),
+        'const push = (1 - 0.05 * k) * 0.82;',
+        'const push = 0.82;');
+    },
+  },
+  'painted-words-are-the-chapters': {
+    why: 'a word on the screen is not the word in the chapter',
+    seed(dir) {
+      patch(path.join(dir, 'src', 'chapter.js'),
+        '“So the Geng family is really like this?”',
+        '“So the Geng family is really like that?”');
+    },
+  },
+};
+
+let incomplete = 0;
+for (const [id, defect] of Object.entries(DEFECTS)) {
+  process.stdout.write(`# ${id}: ${defect.why}\n`);
+  const dir = makeTree(id);
+  defect.seed(dir);
+  let out = '';
+  let code = 0;
+  try {
+    out = execFileSync(process.execPath, [path.join(dir, 'verify', 'check.mjs'), id], {
+      cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+    });
+  } catch (e) {
+    code = e.status ?? 1;
+    out = `${e.stdout || ''}${e.stderr || ''}`;
+  }
+  const caught = code !== 0 && /FAIL/.test(out);
+  const header = `# ${id}\n# the defect: ${defect.why}\n# run: node verify/check.mjs ${id}\n# exit code: ${code}\n`;
+  fs.writeFileSync(path.join(RED, `${id}.txt`), `${header}${out}`);
+  console.log(caught ? `ok   the check caught it (exit ${code})` : `FAIL the check did not catch it (exit ${code})`);
+  if (!caught) incomplete++;
+  fs.rmSync(dir, { recursive: true, force: true });
+}
+
+if (incomplete) {
+  console.log(`\n${incomplete} check(s) could not fail`);
+  process.exit(1);
+}
+console.log(`\nevery check has a failing run in verify/red/`);

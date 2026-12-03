@@ -1,0 +1,144 @@
+# motion-inside-a-shot
+# the defect: the camera never pushes in, so the picture stands still for the whole shot
+# run: node verify/check.mjs motion-inside-a-shot
+# exit code: 1
+# motion-inside-a-shot (invariant)
+  line   dur   pixels changed    mean/255
+     1   10.53       0.00%       0.00
+     2   11.68       0.00%       0.00
+     3    8.61       0.00%       0.00
+     4    9.76      25.58%       9.05
+     5    8.99       0.00%       0.00
+     6    2.68       0.00%       0.00
+     7    6.68       0.00%       0.00
+     8    5.09       0.00%       0.00
+     9    8.61       0.00%       0.00
+    10   11.30      29.22%      25.37
+    11    2.68       0.00%       0.00
+    12    5.15       0.00%       0.00
+    13    4.40       0.00%       0.00
+    14    8.22       0.00%       0.00
+    15   10.53       0.00%       0.00
+    16    7.16       0.00%       0.00
+    17    3.37       0.00%       0.00
+    18    7.16       0.00%       0.00
+    19    8.22       0.00%       0.00
+    20    9.38       0.00%       0.00
+    21   16.00      11.76%       9.04
+    22    3.02       0.00%       0.00
+    23    3.99       0.00%       0.00
+    24    8.20       0.00%       0.00
+    25    5.15       0.00%       0.00
+    26   13.02      31.62%      21.59
+    27    7.07       0.00%       0.00
+    28    8.22      18.59%       8.31
+    29    6.30       0.00%       0.00
+    30    6.82       0.00%       0.00
+    31    4.76       0.00%       0.00
+    32    5.44       0.00%       0.00
+    33    8.61       0.00%       0.00
+    34   16.00       0.00%       0.00
+    35   10.27       0.00%       0.00
+    36    2.68       0.00%       0.00
+    37    2.60       0.00%       0.00
+    38    5.92       0.00%       0.00
+    39    2.68       0.45%       0.19
+    40    4.38       0.00%       0.00
+    41   13.71       0.00%       0.00
+    42    6.30       0.00%       0.00
+    43    5.53       0.00%       0.00
+    44    7.07       0.00%       0.00
+    45   14.38       0.00%       0.00
+    46    5.78       0.00%       0.00
+    47    7.84       0.00%       0.00
+    48   10.92       0.00%       0.00
+    49   10.92       0.00%       0.00
+    50    5.15       0.00%       0.00
+    51    7.45      39.36%      17.45
+    52    2.60      53.08%      21.19
+    53    6.30       0.00%       0.00
+    54    8.22      80.47%      53.37
+    55    3.71       0.00%       0.00
+    56    5.92       0.00%       0.00
+    57   11.30       0.00%       0.00
+    58    5.09       0.00%       0.00
+    59    6.30       0.00%       0.00
+    60    4.76      19.29%      10.74
+    61   13.22      97.34%      81.01
+    62   10.15       0.00%       0.00
+    63    5.92       0.00%       0.00
+    64    2.68       0.00%       0.00
+    65    3.99       0.00%       0.00
+    66   10.92       0.00%       0.00
+    67    2.60       0.00%       0.00
+    68    5.92       0.00%       0.00
+    69    3.99       0.00%       0.00
+    70   14.76       0.00%       0.00
+    71   15.92       0.00%       0.00
+FAIL line 1 is 10.5 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 2 is 11.7 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 3 is 8.6 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 5 is 9.0 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 6 is 2.7 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 7 is 6.7 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 8 is 5.1 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 9 is 8.6 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 11 is 2.7 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 12 is 5.1 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 13 is 4.4 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 14 is 8.2 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 15 is 10.5 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 16 is 7.2 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 17 is 3.4 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 18 is 7.2 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 19 is 8.2 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 20 is 9.4 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 22 is 3.0 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 23 is 4.0 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 24 is 8.2 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 25 is 5.1 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 27 is 7.1 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 29 is 6.3 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 30 is 6.8 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 31 is 4.8 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 32 is 5.4 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 33 is 8.6 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 34 is 16.0 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 35 is 10.3 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 36 is 2.7 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 37 is 2.6 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 38 is 5.9 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 39 is 2.7 s long and changes 0.45% of the frame from its first frame to its last
+FAIL line 40 is 4.4 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 41 is 13.7 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 42 is 6.3 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 43 is 5.5 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 44 is 7.1 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 45 is 14.4 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 46 is 5.8 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 47 is 7.8 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 48 is 10.9 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 49 is 10.9 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 50 is 5.1 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 53 is 6.3 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 55 is 3.7 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 56 is 5.9 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 57 is 11.3 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 58 is 5.1 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 59 is 6.3 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 62 is 10.1 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 63 is 5.9 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 64 is 2.7 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 65 is 4.0 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 66 is 10.9 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 67 is 2.6 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 68 is 5.9 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 69 is 4.0 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 70 is 14.8 s long and changes 0.00% of the frame from its first frame to its last
+FAIL line 71 is 15.9 s long and changes 0.00% of the frame from its first frame to its last
+
+motion-inside-a-shot FAILED
+(node:17920) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/shahm/AppData/Local/Temp/knock-red-motion-inside-a-shot/src/chapter.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Users\shahm\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)

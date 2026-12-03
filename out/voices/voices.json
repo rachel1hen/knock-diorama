@@ -1,0 +1,226 @@
+[
+  {
+    "n": 1,
+    "speaker": "chen",
+    "voice": "am_echo",
+    "file": "001.wav",
+    "dur": 3.325,
+    "text": "So the Geng family is really like this?"
+  },
+  {
+    "n": 6,
+    "speaker": "chen",
+    "voice": "am_echo",
+    "file": "006.wav",
+    "dur": 2.15,
+    "text": "Mum, who is this?"
+  },
+  {
+    "n": 8,
+    "speaker": "mother",
+    "voice": "af_aoede",
+    "file": "008.wav",
+    "dur": 3.6,
+    "text": "Don't worry about it, hurry back inside and don't come out!"
+  },
+  {
+    "n": 11,
+    "speaker": "bald",
+    "voice": "am_michael",
+    "file": "011.wav",
+    "dur": 2.275,
+    "text": "How's the money ready?"
+  },
+  {
+    "n": 13,
+    "speaker": "mother",
+    "voice": "af_aoede",
+    "file": "013.wav",
+    "dur": 3.025,
+    "text": "Brother bald head, it's all ready, it's ready ......"
+  },
+  {
+    "n": 16,
+    "speaker": "n1",
+    "voice": "am_puck",
+    "file": "016.wav",
+    "dur": 5.1,
+    "text": "These guys come to ask for money every month, they really want to force people to die!"
+  },
+  {
+    "n": 17,
+    "speaker": "n2",
+    "voice": "am_fenrir",
+    "file": "017.wav",
+    "dur": 1.8,
+    "text": "No, there's no law at all!"
+  },
+  {
+    "n": 18,
+    "speaker": "n3",
+    "voice": "am_eric",
+    "file": "018.wav",
+    "dur": 6.275,
+    "text": "Shhh, keep your voices down, these guys are sent by the Xiao family to collect money regularly."
+  },
+  {
+    "n": 21,
+    "speaker": "bald",
+    "voice": "am_michael",
+    "file": "021.wav",
+    "dur": 3,
+    "text": "What the fck is all this stuff?"
+  },
+  {
+    "n": 22,
+    "speaker": "bald",
+    "voice": "am_michael",
+    "file": "022.wav",
+    "dur": 2.975,
+    "text": "Can these rags have 10,000?"
+  },
+  {
+    "n": 24,
+    "speaker": "mother",
+    "voice": "af_aoede",
+    "file": "024.wav",
+    "dur": 6.875,
+    "text": "Brother Bald Head, it's exactly ten thousand, we've counted them all, you can count them if you don't believe me."
+  },
+  {
+    "n": 26,
+    "speaker": "bald",
+    "voice": "am_michael",
+    "file": "026.wav",
+    "dur": 7.25,
+    "text": "Bullsht! Let me count? I don't have that kind of time, change it all to a hundred tickets for me."
+  },
+  {
+    "n": 27,
+    "speaker": "chen",
+    "voice": "am_echo",
+    "file": "027.wav",
+    "dur": 1.025,
+    "text": "Mum!"
+  },
+  {
+    "n": 30,
+    "speaker": "mother",
+    "voice": "af_aoede",
+    "file": "030.wav",
+    "dur": 4.45,
+    "text": "Chen Ping, who told you to come out, go inside quickly and stay out of it!"
+  },
+  {
+    "n": 32,
+    "speaker": "chen",
+    "voice": "am_echo",
+    "file": "032.wav",
+    "dur": 4.1,
+    "text": "Mom, since I've come out, let me handle this, just sit tight!"
+  },
+  {
+    "n": 34,
+    "speaker": "bald",
+    "voice": "am_michael",
+    "file": "034.wav",
+    "dur": 8.175,
+    "text": "Isn't this the guy who hit Young Master Xiao with a brick and spent three years in jail, I didn't expect to come out!"
+  },
+  {
+    "n": 35,
+    "speaker": "bald",
+    "voice": "am_michael",
+    "file": "035.wav",
+    "dur": 10.45,
+    "text": "It's really time to come out, today is the big wedding day of your girlfriend and Young Master Xiao, aren't you the ex-boyfriend going to attend?"
+  },
+  {
+    "n": 36,
+    "speaker": "bald",
+    "voice": "am_michael",
+    "file": "036.wav",
+    "dur": 2.275,
+    "text": "Green hat turtle ......"
+  },
+  {
+    "n": 37,
+    "speaker": "men",
+    "voice": "am_michael",
+    "file": "037.wav",
+    "dur": 2.1,
+    "text": "Hahahaha ......"
+  },
+  {
+    "n": 39,
+    "speaker": "chen",
+    "voice": "am_echo",
+    "file": "039.wav",
+    "dur": 1.8,
+    "text": "What did you say?"
+  },
+  {
+    "n": 41,
+    "speaker": "bald",
+    "voice": "am_michael",
+    "file": "041.wav",
+    "dur": 12.8,
+    "text": "I said that the woman you went to jail for her is getting married to Young Master Xiao today, the wedding is being held at the Regal Hotel, it's luxurious, aren't you going to see it?"
+  },
+  {
+    "n": 46,
+    "speaker": "chen",
+    "voice": "am_echo",
+    "file": "046.wav",
+    "dur": 4.75,
+    "text": "Kneel down and apologise to my mother, and I can spare your lives."
+  },
+  {
+    "n": 49,
+    "speaker": "bald",
+    "voice": "am_michael",
+    "file": "049.wav",
+    "dur": 4.45,
+    "text": "What did you say? You want me to kowtow and apologise?"
+  },
+  {
+    "n": 55,
+    "speaker": "mother",
+    "voice": "af_aoede",
+    "file": "055.wav",
+    "dur": 2.5,
+    "text": "Chen Ping, you can't fight anymore ......"
+  },
+  {
+    "n": 58,
+    "speaker": "bald",
+    "voice": "am_michael",
+    "file": "058.wav",
+    "dur": 3.85,
+    "text": "Give me beat him to death, beat him to death ......"
+  },
+  {
+    "n": 64,
+    "speaker": "chen",
+    "voice": "am_echo",
+    "file": "064.wav",
+    "dur": 2.65,
+    "text": "Apologise to my mother!"
+  },
+  {
+    "n": 67,
+    "speaker": "bald",
+    "voice": "am_michael",
+    "file": "067.wav",
+    "dur": 2,
+    "text": "I'm sorry ......"
+  },
+  {
+    "n": 69,
+    "speaker": "chen",
+    "voice": "am_echo",
+    "file": "069.wav",
+    "dur": 1.4,
+    "text": "Get lost!"
+  }
+]

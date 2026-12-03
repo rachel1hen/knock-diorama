@@ -1,0 +1,31 @@
+{
+  "name": "knock-diorama",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "\"The Knock\", chapter two, as a rotatable Three.js diorama story. Every line of the chapter is a shot.",
+  "scripts": {
+    "build": "node tools/build_voices.mjs && node build.mjs",
+    "story": "node tools/build_story.mjs",
+    "lint": "node tools/check_story.mjs",
+    "test": "node tools/check_story.mjs && node tools/check_film.mjs",
+    "verify": "node verify/check.mjs",
+    "verify:red": "node verify/red.mjs",
+    "shots": "node tools/shots.mjs --lines",
+    "framings": "node tools/shot_view.mjs",
+    "serve": "node tools/serve.mjs",
+    "render": "node tools/render.mjs --workers 4 && node tools/mux.mjs",
+    "mux": "node tools/mux.mjs",
+    "timing": "node tools/build_voices.mjs",
+    "sheet": "node tools/py.mjs tools/sheet.py",
+    "voices": "node tools/py.mjs tools/voices.py",
+    "mix": "node tools/build_voices.mjs && node tools/py.mjs tools/mix.py"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.0",
+    "playwright-core": "1.63.0"
+  }
+}
