@@ -124,6 +124,14 @@ const DEFECTS = {
         'speakerNameFor = (n) => ""');
     },
   },
+  'cast-colours-are-far-apart': {
+    why: 'two of the ten cast colours are the same warm grey',
+    seed(dir) {
+      patch(path.join(dir, 'src', 'scene', 'cast.js'),
+        "{ name: 'neigh2', who: 'a neighbour', colour: HEX.taupe,",
+        "{ name: 'neigh2', who: 'a neighbour', colour: HEX.olive,");
+    },
+  },
 };
 
 let incomplete = 0;

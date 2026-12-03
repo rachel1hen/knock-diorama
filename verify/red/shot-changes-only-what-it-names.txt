@@ -600,7 +600,7 @@ FAIL shot 71 moved neigh2, which it does not name
 FAIL shot 71 moved neigh3, which it does not name
 
 shot-changes-only-what-it-names FAILED
-(node:16920) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/shahm/AppData/Local/Temp/knock-red-shot-changes-only-what-it-names/src/chapter.js is not specified and it doesn't parse as CommonJS.
+(node:5644) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/shahm/AppData/Local/Temp/knock-red-shot-changes-only-what-it-names/src/chapter.js is not specified and it doesn't parse as CommonJS.
 Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
 To eliminate this warning, add "type": "module" to C:\Users\shahm\package.json.
 (Use `node --trace-warnings ...` to show where the warning was created)

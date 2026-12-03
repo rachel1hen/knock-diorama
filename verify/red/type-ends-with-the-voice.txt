@@ -34,7 +34,7 @@ FAIL line 69 still has words on screen after its voice ended
 ok   28 spoken lines hold their words for the voice and clear after it
 
 type-ends-with-the-voice FAILED
-(node:15472) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/shahm/AppData/Local/Temp/knock-red-type-ends-with-the-voice/src/chapter.js is not specified and it doesn't parse as CommonJS.
+(node:16376) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/shahm/AppData/Local/Temp/knock-red-type-ends-with-the-voice/src/chapter.js is not specified and it doesn't parse as CommonJS.
 Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
 To eliminate this warning, add "type": "module" to C:\Users\shahm\package.json.
 (Use `node --trace-warnings ...` to show where the warning was created)

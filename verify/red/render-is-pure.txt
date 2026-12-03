@@ -233,7 +233,7 @@ FAIL the frame of line 71 is not the same however the clock got there
 FAIL the frame of line 71 is not the same however the clock got there
 
 render-is-pure FAILED
-(node:19960) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/shahm/AppData/Local/Temp/knock-red-render-is-pure/src/chapter.js is not specified and it doesn't parse as CommonJS.
+(node:17916) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/shahm/AppData/Local/Temp/knock-red-render-is-pure/src/chapter.js is not specified and it doesn't parse as CommonJS.
 Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
 To eliminate this warning, add "type": "module" to C:\Users\shahm\package.json.
 (Use `node --trace-warnings ...` to show where the warning was created)

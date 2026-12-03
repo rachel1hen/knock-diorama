@@ -541,6 +541,46 @@ async function paintedWordsAreTheChapters() {
   ok(`${checked} painted lines match the chapter's quoted speech character for character`);
 }
 
+// —— 9b. the ten people can be told apart by colour ————————————————————————
+//
+// The film's legibility promise is "each with one colour, one hair and one
+// shape, so that the figures can be told apart with the sound off". Colour is
+// the part that is checked, and it was not: three of the ten cast hexes are
+// warm greys within 12 of each other on every channel, and two of them share
+// the crowd shots at line 68. Hair and shape carry the rest, but the promise is
+// a colour promise first, and it is now measured.
+async function castColoursAreFarApart() {
+  const { CAST_LOOK } = await load('src/scene/cast.js');
+  const parts = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const worst = [];
+  for (let i = 0; i < CAST_LOOK.length; i++) {
+    for (let j = i + 1; j < CAST_LOOK.length; j++) {
+      const a = parts(CAST_LOOK[i].colour), b = parts(CAST_LOOK[j].colour);
+      const delta = [0, 1, 2].map((k) => Math.abs(a[k] - b[k]));
+      worst.push({ a: CAST_LOOK[i].name, b: CAST_LOOK[j].name, delta, max: Math.max(...delta) });
+    }
+  }
+  worst.sort((x, y) => x.max - y.max);
+  const MIN = 40;
+  console.log('  the closest pairs of cast colours, by the widest channel gap:');
+  for (const w of worst.slice(0, 8)) {
+    console.log(`  ${w.a.padEnd(8)} ${w.b.padEnd(8)} delta ${w.delta.join(',').padEnd(12)} widest ${w.max}`);
+  }
+  let bad = 0;
+  for (const w of worst) {
+    if (w.max < MIN) {
+      fail(`${w.a} (${CAST_LOOK.find((c) => c.name === w.a).colour}) and ${w.b} ` +
+        `(${CAST_LOOK.find((c) => c.name === w.b).colour}) are within ${w.max} on every channel; ` +
+        `a viewer cannot tell them apart with the sound off`);
+      bad++;
+    }
+  }
+  if (bad) return;
+  ok(`${CAST_LOOK.length} cast colours are at least ${MIN} apart on at least one channel in every pair ` +
+    `(the closest pair is ${rows(worst[0])})`);
+  function rows(w) { return `${w.a}/${w.b} at ${w.max}`; }
+}
+
 const CHECKS = {
   'shots-match-lines': { kind: 'invariant', run: shotsMatchLines },
   'shot-changes-only-what-it-names': { kind: 'transition', run: shotChangesOnlyWhatItNames },
@@ -551,6 +591,7 @@ const CHECKS = {
   'motion-inside-a-shot': { kind: 'invariant', run: motionInsideAShot },
   'painted-words-are-the-chapters': { kind: 'invariant', run: paintedWordsAreTheChapters },
   'speakers-are-named': { kind: 'invariant', run: speakersAreNamed },
+  'cast-colours-are-far-apart': { kind: 'invariant', run: castColoursAreFarApart },
 };
 
 const wanted = process.argv[2];

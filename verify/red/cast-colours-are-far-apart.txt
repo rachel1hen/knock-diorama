@@ -1,0 +1,25 @@
+# cast-colours-are-far-apart
+# the defect: two of the ten cast colours are the same warm grey
+# run: node verify/check.mjs cast-colours-are-far-apart
+# exit code: 1
+# cast-colours-are-far-apart (invariant)
+  the closest pairs of cast colours, by the widest channel gap:
+  man4     neigh2   delta 0,0,0        widest 0
+  man2     man4     delta 12,11,10     widest 12
+  man2     neigh2   delta 12,11,10     widest 12
+  mother   man4     delta 36,36,33     widest 36
+  mother   neigh2   delta 36,36,33     widest 36
+  mother   neigh3   delta 10,27,43     widest 43
+  chen     neigh3   delta 44,7,30      widest 44
+  mother   man2     delta 48,47,43     widest 48
+FAIL man4 (#6d685f) and neigh2 (#6d685f) are within 0 on every channel; a viewer cannot tell them apart with the sound off
+FAIL man2 (#615d55) and man4 (#6d685f) are within 12 on every channel; a viewer cannot tell them apart with the sound off
+FAIL man2 (#615d55) and neigh2 (#6d685f) are within 12 on every channel; a viewer cannot tell them apart with the sound off
+FAIL mother (#918c80) and man4 (#6d685f) are within 36 on every channel; a viewer cannot tell them apart with the sound off
+FAIL mother (#918c80) and neigh2 (#6d685f) are within 36 on every channel; a viewer cannot tell them apart with the sound off
+
+cast-colours-are-far-apart FAILED
+(node:3056) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/shahm/AppData/Local/Temp/knock-red-cast-colours-are-far-apart/src/chapter.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to C:\Users\shahm\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
