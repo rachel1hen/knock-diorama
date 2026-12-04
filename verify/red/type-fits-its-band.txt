@@ -62,7 +62,7 @@ FAIL line 69 runs to 1107 px of the frame, inside the last 40 px
     69     9    1   124   87        93 cap 14.5 / 25.7   983   1080
 
 type-fits-its-band FAILED
-(node:4284) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/shahm/AppData/Local/Temp/knock-red-type-fits-its-band/src/chapter.js is not specified and it doesn't parse as CommonJS.
+(node:5024) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/shahm/AppData/Local/Temp/knock-red-type-fits-its-band/src/chapter.js is not specified and it doesn't parse as CommonJS.
 Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
 To eliminate this warning, add "type": "module" to C:\Users\shahm\package.json.
 (Use `node --trace-warnings ...` to show where the warning was created)

@@ -32,9 +32,17 @@ function makeTree(name) {
   copy(path.join(ROOT, 'source'), path.join(dir, 'source'));
   copy(path.join(ROOT, 'index.html'), path.join(dir, 'index.html'));
   try {
-    execFileSync('cmd', ['/c', 'mklink', '/J', path.join(dir, 'node_modules'), path.join(ROOT, 'node_modules')], { stdio: 'ignore' });
+    if (process.platform === 'win32') {
+      // a junction: fast, and no administrator rights needed
+      execFileSync('cmd', ['/c', 'mklink', '/J', path.join(dir, 'node_modules'), path.join(ROOT, 'node_modules')], { stdio: 'ignore' });
+    } else {
+      // Linux: mklink /J is a Windows command, and the copy fallback below
+      // would copy node_modules once per twin — on a CI runner that is
+      // gigabytes of playwright before the first check runs
+      fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules'), 'dir');
+    }
   } catch {
-    // fall back to a copy; it is slower but works without junctions
+    // fall back to a copy; it is slower but works without links
     copy(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules'));
   }
   return dir;
