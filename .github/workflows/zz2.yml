@@ -1,9 +1,0 @@
-name: zz2
-on:
-  workflow_dispatch:
-    inputs:
-      chapter:
-        description: which chapter
-        required: true
-        default: '2'
-        type: string
