@@ -1,5 +1,5 @@
 name: zz2
-"on":
+on:
   workflow_dispatch:
     inputs:
       chapter:
