@@ -25,4 +25,16 @@ jobs:
         with:
           python-version: '3.12'
 
-      - run: echo film
+      - name: the chapter this repo actually holds
+        run: |
+          if [ "${{ inputs.chapter }}" != "2" ]; then
+            exit 1
+          fi
+
+      - name: the film, for the release job
+        uses: actions/upload-artifact@v7
+        with:
+          name: film-chapter-${{ inputs.chapter }}
+          path: out/the-knock.mp4
+          retention-days: 1
+          if-no-files-found: error
