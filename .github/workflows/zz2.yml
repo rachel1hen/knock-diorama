@@ -7,14 +7,3 @@ name: zz2
         required: true
         default: '2'
         type: string
-      release:
-    name: the film, on YouTube
-    runs-on: ubuntu-latest
-    needs: [film, judges]
-    if: >-
-      !cancelled() &&
-      needs.film.result == 'success' &&
-      (needs.judges.result == 'success' || needs.judges.result == 'skipped') &&
-      inputs.upload
-    steps:
-      - run: echo release
