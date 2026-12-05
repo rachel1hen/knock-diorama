@@ -25,7 +25,7 @@ name: chapter
 # Dispatched, never pushed: a chapter is a release, and releases are started
 # by hand.
 
-on:
+"on":
   workflow_dispatch:
     inputs:
       chapter:
