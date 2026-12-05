@@ -37,3 +37,37 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: echo "${{ inputs.chapter }}"
+
+concurrency:
+  group: chapter-${{ github.ref }}-${{ inputs.chapter }}
+  cancel-in-progress: false
+
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo film
+  judges:
+    runs-on: ubuntu-latest
+    needs: film
+    if: >-
+      inputs.judges != 'none' &&
+      (inputs.judges == 'both' || inputs.judges == matrix.seat)
+    strategy:
+      fail-fast: false
+      matrix:
+        seat: [gemma4:12b, mimo-v2.6:latest]
+    env:
+      SEAT_SLUG: ${{ matrix.seat }}
+    steps:
+      - run: echo "${{ matrix.seat }}"
+  release:
+    runs-on: ubuntu-latest
+    needs: [film, judges]
+    if: >-
+      !cancelled() &&
+      needs.film.result == 'success' &&
+      (needs.judges.result == 'success' || needs.judges.result == 'skipped') &&
+      inputs.upload
+    steps:
+      - run: echo release
