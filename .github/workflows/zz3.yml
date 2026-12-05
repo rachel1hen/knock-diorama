@@ -1,4 +1,30 @@
-name: zz3
+name: chapter
+
+# One dispatch, one whole chapter: a number in, a finished film on YouTube
+# out. Give it the chapter (this repo materialises chapter two; a chapter
+# with no story, clock, or voices here yet is refused loudly rather than
+# rendered as the wrong film), and it:
+#
+#   1. builds   — bundle, voice timings on the film clock, the mix
+#   2. renders  — the picture, frame by frame, in software (no GPU up here)
+#   3. verifies — the ten properties and their red twins, on the render
+#   4. judges   — gemma4:12b and mimo-v2.6:latest, both seeing the stills
+#      pulled from the finished film, blinded afterwards into the A/B
+#   5. uploads  — the finished film to YouTube, PRIVATE until the owner says
+#      otherwise, with the A/B and the findings beside it
+#
+# Everything is staged through artifacts, and every artifact is deleted after
+# a day: the film is 473 MB and GitHub holds a copy it does not need twice.
+#
+# The one human gate is the credential: YT_AUTH_JSON (the OAuth JSON the
+# channel owner downloaded from Google Cloud) and, if that JSON carries no
+# refresh token, YT_REFRESH_TOKEN. Until those secrets exist the upload step
+# fails and leaves the film in the artifacts, which is the honest failure —
+# a built film is not a published one.
+#
+# Dispatched, never pushed: a chapter is a release, and releases are started
+# by hand.
+
 on:
   workflow_dispatch:
     inputs:
