@@ -1,0 +1,22 @@
+name: zz bisect
+on:
+  workflow_dispatch:
+    inputs:
+      pass:
+        description: which stills (owed = lines 44-71 and the end card)
+        required: true
+        default: owed
+        type: choice
+        options: [owed, full, smoke]
+      model:
+        description: the Ollama tag
+        required: true
+        default: gemma4:12b
+        type: string
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "${{ inputs.pass }} ${{ inputs.model }}"
