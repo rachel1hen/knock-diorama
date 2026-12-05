@@ -136,7 +136,7 @@ const DEFECTS = {
     why: 'two of the ten cast colours are the same warm grey',
     seed(dir) {
       patch(path.join(dir, 'src', 'scene', 'cast.js'),
-        "{ name: 'neigh2', who: 'a neighbour', colour: HEX.taupe,",
+        "{ name: 'neigh2', who: 'a neighbour', colour: HEX.castGrey,",
         "{ name: 'neigh2', who: 'a neighbour', colour: HEX.olive,");
     },
   },
