@@ -114,3 +114,10 @@ jobs:
           fi
 
       
+
+      - name: what the model saw
+        uses: actions/upload-artifact@v7
+        with:
+          name: vision-findings-one
+          path: .100x/vision/findings-*.md
+          if-no-files-found: error
