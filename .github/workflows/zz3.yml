@@ -7,3 +7,9 @@ on:
         required: true
         default: '2'
         type: string
+
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo film
