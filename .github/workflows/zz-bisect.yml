@@ -1,0 +1,21 @@
+name: zz bisect
+on:
+  workflow_dispatch:
+    inputs:
+      pass:
+        type: choice
+        options: [owed, full, smoke]
+        default: owed
+permissions:
+  contents: read
+concurrency:
+  group: vision-judge-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    env:
+      MODEL_SLUG: ${{ inputs.pass }}
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v7
