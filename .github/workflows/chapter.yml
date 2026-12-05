@@ -144,7 +144,6 @@ jobs:
     name: judged by ${{ matrix.seat }}
     runs-on: ubuntu-latest
     needs: film
-    if: inputs.judges != 'none' && (inputs.judges == 'both' || inputs.judges == matrix.seat)
     strategy:
       fail-fast: false
       matrix:
@@ -160,20 +159,23 @@ jobs:
         with:
           node-version: 24
 
-      - name: the stills this film was judged on
+      - if: inputs.judges == 'both' || inputs.judges == matrix.seat
+        name: the stills this film was judged on
         uses: actions/download-artifact@v7
         with:
           name: stills-chapter-${{ inputs.chapter }}
           path: shots/
 
-      - name: Ollama, pinned to the version the manifest was verified on
+      - if: inputs.judges == 'both' || inputs.judges == matrix.seat
+        name: Ollama, pinned to the version the manifest was verified on
         uses: ai-action/setup-ollama@v2
         with:
           version: 0.40.21
 
       # the server and the pass live in one step: a backgrounded server
       # outlives no step boundary on a runner, and the model comes with it
-      - name: the server, the model, the pass
+      - if: inputs.judges == 'both' || inputs.judges == matrix.seat
+        name: the server, the model, the pass
         run: |
           echo "SEAT_SLUG=${SEAT_SLUG//[^a-zA-Z0-9._-]/_}" >> "$GITHUB_ENV"
           if ! curl -sf http://127.0.0.1:11434/api/version; then
@@ -195,7 +197,8 @@ jobs:
             --host http://127.0.0.1:11434 \
             --timeout 600
 
-      - name: what this seat saw
+      - if: inputs.judges == 'both' || inputs.judges == matrix.seat
+        name: what this seat saw
         uses: actions/upload-artifact@v7
         with:
           name: vision-findings-${{ env.SEAT_SLUG }}
@@ -203,7 +206,8 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-      - name: and the raw answers behind them
+      - if: inputs.judges == 'both' || inputs.judges == matrix.seat
+        name: and the raw answers behind them
         uses: actions/upload-artifact@v7
         with:
           name: vision-raw-${{ env.SEAT_SLUG }}
@@ -215,7 +219,7 @@ jobs:
     name: the film, on YouTube
     runs-on: ubuntu-latest
     needs: [film, judges]
-    if: "!cancelled() && needs.film.result == 'success' && (needs.judges.result == 'success' || needs.judges.result == 'skipped') && inputs.upload"
+    if: ${{ !cancelled() && needs.film.result == 'success' && (needs.judges.result == 'success' || needs.judges.result == 'skipped') && inputs.upload }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
