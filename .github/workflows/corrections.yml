@@ -1,0 +1,109 @@
+name: corrections
+
+# The loop's correcting half. The chapter workflow judges a film; when a
+# verdict or a defect claim needs changing, this workflow carries the change:
+# it applies one correction family to the source with tools/apply_correction.mjs,
+# runs the checks against the patched tree BEFORE anything is recorded, commits
+# the round to the default branch with the round number in the message, and
+# re-dispatches the chapter workflow at the next round.
+#
+#   Actions → corrections → Run workflow
+#     chapter: 2
+#     family:  words | cast-colour | cam
+#     params:  {"line": 11, "text": "How is the money ready?"}
+#     round:   2
+#
+# The loop that sustains itself still has one honest knot: a machine that
+# patches its own film source unattended is only as safe as the families it
+# may touch. Every family here writes a reviewable diff and runs the ten
+# properties against the patch before the commit lands, and an unknown family
+# dies loudly. A correction that no family can express yet is NOT silently
+# skipped — it dies here, which is the tripwire that says the family list
+# needs to grow.
+
+on:
+  workflow_dispatch:
+    inputs:
+      chapter:
+        description: which chapter the correction is for
+        required: true
+        default: '2'
+        type: string
+      family:
+        description: which correction family (words | cast-colour | cam)
+        required: true
+        default: words
+        type: choice
+        options: [words, cast-colour, cam]
+      params:
+        description: the family's parameters, as JSON
+        required: true
+        type: string
+      round:
+        description: which round of the loop this is
+        required: true
+        default: '2'
+        type: string
+      judge-pass:
+        description: how many stills the next chapter run should judge
+        required: true
+        default: owed
+        type: choice
+        options: [smoke, owed, full]
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: corrections-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  correct:
+    name: round ${{ inputs.round }}, the ${{ inputs.family }} family
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: the correction, applied to the source
+        run: |
+          node tools/apply_correction.mjs \
+            --family "${{ inputs.family }}" \
+            --params '${{ inputs.params }}' \
+            --chapter "${{ inputs.chapter }}"
+          git diff --stat
+
+      - name: the checks, run against the patched tree before it is recorded
+        run: |
+          node tools/build_story.mjs --chapter "${{ inputs.chapter }}"
+          node tools/dump_clock.mjs
+          npm ci
+          node build.mjs
+          node verify/check.mjs
+
+      - name: the round, committed to the record
+        run: |
+          git config user.name "the corrections loop"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit             -m "Chapter ${{ inputs.chapter }}, round ${{ inputs.round }}: the ${{ inputs.family }} correction"             -m "params: ${{ inputs.params }}"             -m "applied by corrections.yml; the chapter workflow re-runs next at round ${{ inputs.round }}, its judges answer again."
+          git push
+
+      - name: the chapter workflow, again
+        run: |
+          gh workflow run chapter.yml \
+            -f chapter="${{ inputs.chapter }}" \
+            -f judges=both \
+            -f judge-pass="${{ inputs.judge-pass }}" \
+            -f privacy=private \
+            -f upload=false \
+            --ref master
+          echo "chapter.yml dispatched at round ${{ inputs.round }}"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

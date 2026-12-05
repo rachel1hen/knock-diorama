@@ -86,17 +86,23 @@ jobs:
 
       - name: the chapter this repo actually holds
         run: |
-          if [ "${{ inputs.chapter }}" != "2" ]; then
-            echo "this repo materialises chapter two — its story, clock and voices"
-            echo "are chapter two's. Chapter ${{ inputs.chapter }} has none of those here,"
-            echo "and rendering it would ship the wrong film, so it is refused."
+          file="source/chapter_${{ inputs.chapter }}.txt"
+          if [ ! -f "$file" ]; then
+            echo "no chapter ${{ inputs.chapter }}: source/ holds" $(ls source/ 2>/dev/null || echo nothing)
+            echo "a chapter exists when its text is in source/ and its voices are in out/voices/"
             exit 1
           fi
+          echo "chapter ${{ inputs.chapter }}: $(wc -w < "$file") words"
 
       - name: dependencies, and the bundle the page serves
         run: |
           npm ci
           node build.mjs
+
+      - name: the chapter clock, rebuilt from its text
+        run: |
+          node tools/build_story.mjs --chapter "${{ inputs.chapter }}"
+          node tools/dump_clock.mjs
 
       - name: the voices' places on the film clock
         run: node tools/build_voices.mjs
@@ -215,11 +221,43 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+  verdict:
+    name: the words, checked against the chapter
+    runs-on: ubuntu-latest
+    needs: [film, judges]
+    if: ${{ !cancelled() && needs.judges.result == 'success' && inputs.judges == 'both' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: both seats' answers
+        uses: actions/download-artifact@v7
+        with:
+          pattern: vision-raw-*
+          path: .100x/vision/raw/
+          merge-multiple: true
+
+      - name: the machine gate, and the claims only a watcher can judge
+        run: node tools/triage_judgements.mjs
+
+      - name: the verdict, on the record
+        if: success() || failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: vision-verdict-chapter-${{ inputs.chapter }}
+          path: .100x/vision/verdict.*
+          retention-days: 1
+          if-no-files-found: error
+
   release:
     name: the film, on YouTube
     runs-on: ubuntu-latest
-    needs: [film, judges]
-    if: ${{ !cancelled() && needs.film.result == 'success' && (needs.judges.result == 'success' || needs.judges.result == 'skipped') && inputs.upload }}
+    needs: [film, judges, verdict]
+    if: ${{ !cancelled() && needs.film.result == 'success' && (needs.judges.result == 'success' || needs.judges.result == 'skipped') && (needs.verdict.result == 'skipped' || needs.verdict.result == 'success') && inputs.upload }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7

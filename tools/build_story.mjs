@@ -13,7 +13,10 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..');
-const SRC = path.join(ROOT, 'source', 'chapter_2.txt');
+// the chapter the run names: source/chapter_<n>.txt, two unless it says otherwise
+const argIndex = process.argv.indexOf('--chapter');
+const CH = argIndex >= 0 ? process.argv[argIndex + 1] : '2';
+const SRC = path.join(ROOT, 'source', 'chapter_' + CH + '.txt');
 const OUT = path.join(ROOT, 'src', 'chapter.js');
 
 const READ = 2.9;    // words a second for a spoken line, read as subtitle
