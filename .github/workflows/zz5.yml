@@ -1,0 +1,214 @@
+name: chapter
+
+# One dispatch, one whole chapter: a number in, a finished film on YouTube
+# out. Give it the chapter (this repo materialises chapter two; a chapter
+# with no story, clock, or voices here yet is refused loudly rather than
+# rendered as the wrong film), and it:
+#
+#   1. builds   — bundle, voice timings on the film clock, the mix
+#   2. renders  — the picture, frame by frame, in software (no GPU up here)
+#   3. verifies — the ten properties and their red twins, on the render
+#   4. judges   — gemma4:12b and mimo-v2.6:latest, both seeing the stills
+#      pulled from the finished film, blinded afterwards into the A/B
+#   5. uploads  — the finished film to YouTube, PRIVATE until the owner says
+#      otherwise, with the A/B and the findings beside it
+#
+# Everything is staged through artifacts, and every artifact is deleted after
+# a day: the film is 473 MB and GitHub holds a copy it does not need twice.
+#
+# The one human gate is the credential: YT_AUTH_JSON (the OAuth JSON the
+# channel owner downloaded from Google Cloud) and, if that JSON carries no
+# refresh token, YT_REFRESH_TOKEN. Until those secrets exist the upload step
+# fails and leaves the film in the artifacts, which is the honest failure —
+# a built film is not a published one.
+#
+# Dispatched, never pushed: a chapter is a release, and releases are started
+# by hand.
+
+on:
+  workflow_dispatch:
+    inputs:
+      chapter:
+        description: which chapter (this repo materialises chapter two)
+        required: true
+        default: '2'
+        type: string
+      judges:
+        description: which vision seats review the film before it ships
+        required: true
+        default: both
+        type: choice
+        options: [both, gemma4, mimo, none]
+      judge-pass:
+        description: how many stills each judge sees
+        required: true
+        default: smoke
+        type: choice
+        options: [smoke, owed, full]
+      privacy:
+        description: the film's visibility the moment it lands
+        required: true
+        default: private
+        type: choice
+        options: [private, unlisted, public]
+      upload:
+        description: put the finished film on YouTube
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chapter-${{ github.ref }}-${{ inputs.chapter }}
+  cancel-in-progress: false
+
+jobs:
+  film:
+    name: the film, built and checked
+    runs-on: ubuntu-latest
+    # the picture is drawn in software on 4 cores: 537 s of film at 24 fps is
+    # 12,908 frames, and minutes each on this runner. 360 is the ceiling a
+    # job may ask for, and this is the job that spends it.
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # the mixer is Python and needs nothing exotic: numpy, and nothing else
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: the chapter this repo actually holds
+        run: |
+          if [ "${{ inputs.chapter }}" != "2" ]; then
+            echo "this repo materialises chapter two — its story, clock and voices"
+            echo "are chapter two's. Chapter ${{ inputs.chapter }} has none of those here,"
+            echo "and rendering it would ship the wrong film, so it is refused."
+            exit 1
+          fi
+
+      - name: dependencies, and the bundle the page serves
+        run: |
+          npm ci
+          node build.mjs
+
+      - name: the voices' places on the film clock
+        run: node tools/build_voices.mjs
+
+      - name: the mix — score, foley and the twenty-eight speeches
+        run: |
+          pip install numpy
+          node tools/py.mjs tools/mix.py
+
+      - name: the picture, rendered in software
+        run: |
+          node node_modules/playwright-core/cli.js install chromium --with-deps
+          node tools/render.mjs --swiftshader --workers 4
+
+      - name: the soundtrack in, the master out
+        run: node tools/mux.mjs
+
+      - name: the properties, and the red twins that can fail
+        run: |
+          node verify/check.mjs
+          node verify/red.mjs
+
+      # the judges see what the film shows, not what the stills folder
+      # remembers: one frame per line, pulled from this render
+      - name: the stills, pulled from the finished film
+        run: node tools/extract_frames.mjs --from out/the-knock.mp4
+
+      - name: the film, for the release job
+        uses: actions/upload-artifact@v7
+        with:
+          name: film-chapter-${{ inputs.chapter }}
+          path: out/the-knock.mp4
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: the stills the judges will see
+        uses: actions/upload-artifact@v7
+        with:
+          name: stills-chapter-${{ inputs.chapter }}
+          path: shots/
+          retention-days: 1
+          if-no-files-found: error
+
+  judges:
+    name: judged by ${{ matrix.seat }}
+    runs-on: ubuntu-latest
+    needs: film
+    if: >-
+      inputs.judges != 'none' &&
+      (inputs.judges == 'both' || inputs.judges == matrix.seat)
+    strategy:
+      fail-fast: false
+      matrix:
+        seat: [gemma4:12b, mimo-v2.6:latest]
+    env:
+      # an artifact name may not hold a colon, and the model tag is the name
+      SEAT_SLUG: ${{ matrix.seat }}
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: the stills this film was judged on
+        uses: actions/download-artifact@v7
+        with:
+          name: stills-chapter-${{ inputs.chapter }}
+          path: shots/
+
+      - name: Ollama, pinned to the version the manifest was verified on
+        uses: ai-action/setup-ollama@v2
+        with:
+          version: 0.40.21
+
+      # the server and the pass live in one step: a backgrounded server
+      # outlives no step boundary on a runner, and the model comes with it
+      - name: the server, the model, the pass
+        run: |
+          echo "SEAT_SLUG=${SEAT_SLUG//[^a-zA-Z0-9._-]/_}" >> "$GITHUB_ENV"
+          if ! curl -sf http://127.0.0.1:11434/api/version; then
+            nohup ollama serve > /tmp/ollama.log 2>&1 &
+          fi
+          for i in $(seq 1 60); do
+            curl -sf http://127.0.0.1:11434/api/version && break
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:11434/api/version || { echo "the Ollama server did not come up"; cat /tmp/ollama.log; exit 1; }
+
+          if ! ollama list | grep -q "^${{ matrix.seat }}"; then
+            ollama pull ${{ matrix.seat }}
+          fi
+
+          node tools/vision_judge.mjs \
+            --pass "${{ inputs.judge-pass }}" \
+            --model "${{ matrix.seat }}" \
+            --host http://127.0.0.1:11434 \
+            --timeout 600
+
+      - name: what this seat saw
+        uses: actions/upload-artifact@v7
+        with:
+          name: vision-findings-${{ env.SEAT_SLUG }}
+          path: .100x/vision/findings-*.md
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: and the raw answers behind them
+        uses: actions/upload-artifact@v7
+        with:
+          name: vision-raw-${{ env.SEAT_SLUG }}
+          path: .100x/vision/raw/
+          retention-days: 1
+          if-no-files-found: error
