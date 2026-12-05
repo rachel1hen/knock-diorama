@@ -1,0 +1,16 @@
+name: zz2
+"on":
+  workflow_dispatch:
+    inputs:
+      chapter:
+        description: which chapter
+        required: true
+        default: '2'
+        type: string
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "${{ inputs.chapter }}"
