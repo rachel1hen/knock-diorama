@@ -18,3 +18,5 @@ out/checks/
 # the renderer's scratch: the segment directory it joins from, and the log
 out/.segs-*/
 out/stdout
+# the upload-ready copy of the notebook the driver patched: a build artifact
+/colab-upload.ipynb

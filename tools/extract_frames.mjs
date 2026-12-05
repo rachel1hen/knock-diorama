@@ -31,4 +31,13 @@ for (const line of LINES) {
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(t), '-i', VIDEO, '-frames:v', '1', out]);
   n++;
 }
+// the cards (the title card and the end card) are pulled at the beat they
+// open on and named for that moment — t<centiseconds into the film> — the same
+// rule the judge passes name them by, so a pass can never name a still from a
+// build the film has moved past
+for (const beat of BEATS.filter((b) => b.kind === 'card')) {
+  const out = path.join(SHOTS, `t${String(Math.round(beat.t0 * 100)).padStart(6, '0')}.png`);
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(beat.t0), '-i', VIDEO, '-frames:v', '1', out]);
+  n++;
+}
 console.log(`${n} frames pulled from ${path.relative(ROOT, VIDEO)} into shots/`);

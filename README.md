@@ -91,6 +91,112 @@ run. The judge is a second model (Fable) that reads the brief in
 100x review-run       # start the judge; it writes to .100x/review/
 ```
 
+## The vision judge
+
+One command runs the whole thing:
+
+```bash
+tools/autonomous.sh                # the smoke pass on the Colab T4, both CUDA seats
+tools/autonomous.sh --pass owed    # lines 44-71 and the end card
+```
+
+The text judges could never open the film's pictures, and the claude judge
+route on this machine cannot either: asked about one still of the room it
+described "a large grid of small colored thumbnails on a white background" —
+the still is a diorama room with figures and painted words (opened and
+checked). This run gives the review a second pair of eyes that actually see:
+the film's stills go to real vision models through Ollama, and what the model
+said is written where triage applies, in `.100x/vision/`.
+
+Four lanes share one runner, split by what each machine's silicon will run:
+
+- **GitHub Actions, the CPU seats** — `gemma4:12b` and `mimo-v2.6:latest` on
+  the `ubuntu-latest` runner (`.github/workflows/vision-judge.yml`, started by
+  hand: Actions → vision judge → Run workflow). This repo is public, so the
+  runner has 4 cores and 16 GB and no GPU: enough to carry a 12B and a 9B,
+  and slow — minutes per answer is normal, which is why a job may ask for 360
+  minutes. The two named MLX tags (`molmo3:8b`, `pplx-decider-flash:4b`)
+  answered "this model requires MLX support" everywhere but Apple silicon, so
+  they run in `.github/workflows/vision-judge-mlx.yml` on `macos-latest`
+  instead. Both dispatches read the tag and run the right tool: the decision
+  model's closed questions go through `/v1/systemone`, the chat model's
+  through `/api/chat`.
+- **Colab, in the owner's Chrome** — `tools/colab_vision_judge.ipynb` on a
+  free T4: the fast lane, for the CUDA seats (`mimo-v2.6:latest` and
+  `gemma4:12b`, both chat shape). **Google blocks sign-ins from automated
+  browsers** ("this browser or app may not be secure" — tried), so the Colab
+  session can only live in your own Chrome. Quit Chrome fully once, then start
+  it with the debugging port:
+
+```
+"C:\Program Files\Google\Chrome\Application\chrome.exe" --remote-debugging-port=9222
+```
+
+  With that port open, the MCP's browser tools drive the notebook: upload,
+  connect, Run all, collect. `tools/colab_autonomous.mjs` keeps the lane's
+  scripted shape (staging, gist, notebook patch, sentinel polling,
+  collection); its browser step needs that port.
+
+- **Kaggle** — the unattended GPU: `tools/kaggle/run.sh` pushes a kernel, the
+  Kaggle API runs it on a free T4, and the findings come back as kernel output.
+  Needs your Kaggle account's auth once (`pip install kaggle; kaggle
+  configure`) and the kernel's id set to your account.
+- **This laptop** — CPU-only, so minutes per still; `qwen3-vl:4b` carries the
+  proof cases here when the machine is on mains and a round trip to a GPU is
+  not worth it.
+
+The A/B between the two macOS seats is the point: `node tools/ab_compare.mjs`
+blinds their answers, keeps the key in `.100x/vision/ab/key.md`, and the
+machine-comparable part is answer status alone — which answer matches the still
+is the adjudicator's call on the blinded file, and ground truth is the owner's.
+
+Running a pass, wherever a model can run it:
+
+```bash
+node tools/vision_judge.mjs  --pass owed --model mimo-v2.6:latest        # the chat shape (any CUDA seat)
+node tools/decider_judge.mjs --pass owed --model pplx-decider-flash:4b   # the decision shape (macOS only — MLX)
+```
+
+`--pass` is `owed` (lines 44-71 and the end card — what the film is still owed
+a look at), `full` (all 71), or `smoke` (one still). A pass writes
+`.100x/vision/findings-<model>.md` and one raw answer per (still, question)
+under `.100x/vision/raw/`, each naming the still it saw and the byte length
+it read.
+
+What the judge cannot do, on purpose: a still cannot show motion, sound, or
+anything off-frame, so nothing is asked about those and a model that says
+"cannot tell" is recorded rather than smoothed over. The proof cases are two
+copies of one still in `.100x/vision/work/`: a clean control, and the same
+frame with the type band boxed out — the bytes outside the box are identical
+to the film's still and the box measures black — and a pass that cannot tell
+the two apart is a pass that saw nothing.
+
+## The chapter pipeline
+
+One dispatch, one whole chapter. Give it the chapter number and it builds the
+film, checks it, puts both vision seats on it, and uploads it to YouTube —
+private until you say otherwise:
+
+```
+Actions → chapter → Run workflow → chapter 2
+```
+
+`.github/workflows/chapter.yml` runs, in order: the bundle and the voices'
+places on the clock, the mix, the picture (rendered in software on the
+runner, `--swiftshader`), the ten properties and their red twins, the stills
+pulled from the finished film, both vision seats (`smoke` by default — set
+`judge-pass: owed` for lines 44-71 and the end card, at CPU-seat speed),
+the blind A/B of their raw answers, and then the upload.
+
+The one human gate is the credential, and it is yours: `YT_AUTH_JSON` — the
+OAuth JSON you downloaded from Google Cloud — as a repository secret, plus
+`YT_REFRESH_TOKEN` if that JSON carries no refresh token. Until those exist
+the upload step fails and leaves the film in the artifacts, which is the
+honest failure: a built film is not a published one.
+
+The picture takes the runner most of an hour at best; the film's masters are
+not in git (a render is 473 MB), so everything travels as one-day artifacts.
+
 ## How the film is put together
 
 - **The clock is the chapter.** `tools/build_story.mjs` reads the chapter, gives

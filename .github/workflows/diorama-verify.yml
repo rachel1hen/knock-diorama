@@ -1,0 +1,65 @@
+name: diorama verify
+
+# The chapter's checks, on every push that touches the film. Commit ece7cd2
+# promised this workflow and never added the file, which is why a cast colour
+# defect once survived four judge rounds: a check nobody runs cannot fail at
+# anyone. Now it runs at the push, on one runner, in minutes — cheap enough
+# to be a push hook and not a nightly.
+#
+# What runs: the story lint, the framings (each camera's frame, asked of the
+# picture rather than assumed), the ten properties each check names and can
+# fail, and the ten failing twins that prove each property can catch its own
+# defect.
+
+on:
+  push:
+    paths:
+      - 'src/**'
+      - 'tools/**'
+      - 'verify/**'
+      - 'index.html'
+      - 'build.mjs'
+      - 'package.json'
+      - 'out/chapter-transcript.md'
+      - 'out/clock.json'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: diorama-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: the dependencies the bundle and the tools need
+        run: npm ci
+
+      - name: the bundle the page serves
+        run: node build.mjs
+
+      - name: lint, and the story it tells
+        run: node tools/check_story.mjs
+
+      # the framings ask the picture which actors are in frame, so they draw
+      # frames: a browser, on a runner with no GPU, rendering in software
+      - name: the framings, asked of the picture
+        run: |
+          npx playwright install chromium --with-deps
+          node tools/shot_view.mjs
+
+      - name: the ten properties
+        run: node verify/check.mjs
+
+      - name: the red twins that prove each property can fail
+        run: node verify/red.mjs
