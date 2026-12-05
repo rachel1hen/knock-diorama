@@ -10,6 +10,8 @@ on:
 
 jobs:
   film:
+    name: the film, built and checked
     runs-on: ubuntu-latest
+    timeout-minutes: 360
     steps:
       - run: echo film
