@@ -1,4 +1,4 @@
-name: zz2
+name: zz3
 on:
   workflow_dispatch:
     inputs:
@@ -7,6 +7,10 @@ on:
         required: true
         default: '2'
         type: string
+
+concurrency:
+  group: chapter-${{ github.ref }}-${{ inputs.chapter }}
+  cancel-in-progress: false
 
 jobs:
   film:
