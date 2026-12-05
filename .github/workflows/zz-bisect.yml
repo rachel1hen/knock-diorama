@@ -118,6 +118,13 @@ jobs:
       - name: what the model saw
         uses: actions/upload-artifact@v7
         with:
-          name: vision-findings-one
+          name: vision-findings-${{ env.MODEL_SLUG }}
           path: .100x/vision/findings-*.md
+          if-no-files-found: error
+
+      - name: and the raw answers behind them
+        uses: actions/upload-artifact@v7
+        with:
+          name: vision-raw-${{ env.MODEL_SLUG }}
+          path: .100x/vision/raw/
           if-no-files-found: error
