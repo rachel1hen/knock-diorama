@@ -1,29 +1,80 @@
 name: zz bisect
+
+# The film's second pair of eyes, on the CPU seats.
+#
+# The text judges read measurements because they could not open pictures;
+# this puts the film's stills in front of a vision model through Ollama and
+# writes what it saw. Two seats run here, and the A/B between them is the
+# point:
+#
+#   gemma4:12b        Google DeepMind's 12B multimodal (~8 GB)
+#   mimo-v2.6:latest  Xiaomi's 9B (~6.6-8.7 GB), same chat shape
+#
+# Neither is MLX, and this repo is public, so the seats run on GitHub's
+# ubuntu-latest runner: 4 cores, 16 GB, no GPU. That carries a 12B and a 9B
+# and it is not fast — a cold load is minutes and an answer is longer, which
+# is why a job may ask for 360 minutes. The two named MLX tags (molmo3:8b,
+# pplx-decider-flash:4b) answered "this model requires MLX support" everywhere
+# but Apple silicon, so they live in vision-judge-mlx.yml, on a Mac runner.
+#
+# Dispatched, not pushed. A pass is 29 stills and a large model's first load,
+# so it is started by hand: Actions → vision judge → Run workflow.
+
 on:
   workflow_dispatch:
     inputs:
       pass:
+        description: which stills (owed = lines 44-71 and the end card)
+        required: true
+        default: owed
         type: choice
         options: [owed, full, smoke]
-        default: owed
       model:
-        type: string
+        description: the Ollama tag
+        required: true
         default: gemma4:12b
+        type: string
       tool:
+        description: which runner (auto reads the model name)
+        required: true
+        default: auto
         type: choice
         options: [auto, chat, decider]
-        default: auto
+
 permissions:
   contents: read
+
+concurrency:
+  group: vision-judge-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  probe:
+  judge:
+    name: the stills, seen by ${{ inputs.model }}
     runs-on: ubuntu-latest
     env:
-      MODEL_SLUG: ${{ inputs.pass }}
+      # an artifact name may not hold a colon, and the model tag is the name
+      MODEL_SLUG: ${{ inputs.model }}
+    # 12B on 4 CPU cores: the first load is minutes and each answer longer.
+    # 360 is the ceiling a job may ask for; the per-call timeout is 600 s and
+    # the runner's log says where it went.
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v7
-- name: the server, the model, the pass
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Ollama, pinned to the version the manifest was verified on
+        uses: ai-action/setup-ollama@v2
+        with:
+          version: 0.40.21
+
+      # The server and the pass live in one step: a backgrounded server outlives
+      # no step boundary on a runner, and the model comes with it. If the action
+      # already runs a server, this one says so and carries on.
+      - name: the server, the model, the pass
         run: |
           echo "MODEL_SLUG=${MODEL_SLUG//[^a-zA-Z0-9._-]/_}" >> "$GITHUB_ENV"
           if ! curl -sf http://127.0.0.1:11434/api/version; then
