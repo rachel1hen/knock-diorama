@@ -14,4 +14,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # the mixer is Python and needs nothing exotic: numpy, and nothing else
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
       - run: echo film
