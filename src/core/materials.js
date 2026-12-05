@@ -32,6 +32,12 @@ export const HEX = {
   steelBlue: '#6fa0c9',
   bone: '#efe7d6',
   taupe: '#79746a',
+  // the cast colours that the legibility check demanded: every pair of the
+  // ten at least 40 apart on one channel, checked in verify/check.mjs
+  castMother: '#c8b496',
+  castBrown: '#6b4230',
+  castOlive: '#567a3a',
+  castGrey: '#6a6368',
   umber: '#615d55',
   pale: '#c7d3d8',
   boneMetal: '#b9c5c9',

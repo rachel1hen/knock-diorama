@@ -144,14 +144,14 @@ export const SPEAKER_NAMES = {
 };
 
 export const CAST_LOOK = [  { name: 'chen', who: 'Chen Ping', colour: HEX.steelBlue, hair: 'short', top: 'jacket', shape: 'thin, alone in the inner room' },
-  { name: 'mother', who: 'his mother', colour: HEX.ash, hair: 'bun', top: 'cardigan', shape: 'small, stooped, by the door' },
+  { name: 'mother', who: 'his mother', colour: HEX.castMother, hair: 'bun', top: 'cardigan', shape: 'small, stooped, by the door' },
   { name: 'bald', who: 'Bald Head', colour: HEX.ink, hair: 'bald', top: 'bare arms', shape: 'the largest figure in the room' },
   { name: 'man1', who: 'his man', colour: HEX.tealDeep, hair: 'buzz', top: 'plain shirt', shape: 'teal, short sleeves' },
-  { name: 'man2', who: 'his man', colour: HEX.umber, hair: 'long', top: 'jacket', shape: 'warm brown, long hair' },
+  { name: 'man2', who: 'his man', colour: HEX.castBrown, hair: 'long', top: 'jacket', shape: 'warm brown, long hair' },
   { name: 'man3', who: 'his man', colour: HEX.bone, hair: 'short', top: 'padded jacket', shape: 'off-white, long sleeves' },
-  { name: 'man4', who: 'his man', colour: HEX.olive, hair: 'buzz', top: 'hood', shape: 'olive, a hood' },
+  { name: 'man4', who: 'his man', colour: HEX.castOlive, hair: 'buzz', top: 'hood', shape: 'olive, a hood' },
   { name: 'neigh1', who: 'a neighbour', colour: HEX.coral, hair: 'bun', top: 'cardigan', shape: 'a red cardigan in the corridor' },
-  { name: 'neigh2', who: 'a neighbour', colour: HEX.taupe, hair: 'short', top: 'coat', shape: 'a brown coat' },
+  { name: 'neigh2', who: 'a neighbour', colour: HEX.castGrey, hair: 'short', top: 'coat', shape: 'a brown coat' },
   { name: 'neigh3', who: 'a neighbour', colour: HEX.steel, hair: 'bun', top: 'coat', shape: 'a grey coat' },
 ];
 
