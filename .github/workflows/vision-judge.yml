@@ -24,9 +24,9 @@ on:
   workflow_dispatch:
     inputs:
       pass:
-        description: which stills (owed = lines 44-71 and the end card)
+        description: which stills (smoke = line011, the still in the tree; a wider pass runs locally or in the chapter pipeline, which pulls its own stills)
         required: true
-        default: owed
+        default: smoke
         type: choice
         options: [owed, full, smoke]
       model:

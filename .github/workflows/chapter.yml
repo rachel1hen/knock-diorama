@@ -108,7 +108,7 @@ jobs:
 
       - name: the picture, rendered in software
         run: |
-          npx playwright install chromium --with-deps
+          node node_modules/playwright-core/cli.js install chromium --with-deps
           node tools/render.mjs --swiftshader --workers 4
 
       - name: the soundtrack in, the master out

@@ -2,7 +2,7 @@ node_modules/
 dist/
 .venv-voice/
 out/frames/
-/shots/
+/shots/*
 # the run's own bookkeeping — STATE, the review rounds, the judge's findings and
 # the scratch frames — lives beside the tree and not in it: it is the record of
 # how the film was made, not the film
@@ -20,3 +20,7 @@ out/.segs-*/
 out/stdout
 # the upload-ready copy of the notebook the driver patched: a build artifact
 /colab-upload.ipynb
+# one still stays in the tree so the standalone judge lanes have something to
+# judge without a render: the rest is a build artifact, and the chapter
+# pipeline pulls its own stills from the film it builds
+!/shots/line011.png
