@@ -130,10 +130,15 @@ jobs:
           node verify/check.mjs
           node verify/red.mjs
 
+      # the whole video, machine-checked: every one of the 12,908 frames
+      # against black, flash and the clock, plus the sound that ships beside it
+      - name: the entire video, frame by frame
+        run: node tools/check_film.mjs
+
       # the judges see what the film shows, not what the stills folder
       # remembers: one frame per line, pulled from this render
       - name: the stills, pulled from the finished film
-        run: node tools/extract_frames.mjs --from out/the-knock.mp4
+        run: node tools/extract_frames.mjs --from out/the-knock.mp4 --multi
 
       - name: the film, for the release job
         uses: actions/upload-artifact@v7

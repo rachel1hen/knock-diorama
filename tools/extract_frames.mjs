@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
+const multi = args.includes('--multi');   // a second still, 85% through each shot
 const i = args.indexOf('--from');
 const VIDEO = path.join(ROOT, i >= 0 ? args[i + 1] : 'out/video.mp4');
 const SHOTS = path.join(ROOT, 'shots');
@@ -30,6 +31,13 @@ for (const line of LINES) {
   const out = path.join(SHOTS, `line${String(line.n).padStart(3, '0')}.png`);
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(t), '-i', VIDEO, '-frames:v', '1', out]);
   n++;
+  if (multi && beat.dur > 2) {
+    // a second look late in the shot: a frame the single still never saw,
+    // named beside its sibling so a judge pass can name either
+    const later = path.join(SHOTS, `line${String(line.n).padStart(3, '0')}-b.png`);
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(beat.t0 + beat.dur * 0.85), '-i', VIDEO, '-frames:v', '1', later]);
+    n++;
+  }
 }
 // the cards (the title card and the end card) are pulled at the beat they
 // open on and named for that moment — t<centiseconds into the film> — the same

@@ -3,23 +3,11 @@ name: corrections
 # The loop's correcting half. The chapter workflow judges a film; when a
 # verdict or a defect claim needs changing, this workflow carries the change:
 # it applies one correction family to the source with tools/apply_correction.mjs,
-# runs the checks against the patched tree BEFORE anything is recorded, commits
-# the round to the default branch with the round number in the message, and
-# re-dispatches the chapter workflow at the next round.
-#
-#   Actions → corrections → Run workflow
-#     chapter: 2
-#     family:  words | cast-colour | cam
-#     params:  {"line": 11, "text": "How is the money ready?"}
-#     round:   2
-#
-# The loop that sustains itself still has one honest knot: a machine that
-# patches its own film source unattended is only as safe as the families it
-# may touch. Every family here writes a reviewable diff and runs the ten
-# properties against the patch before the commit lands, and an unknown family
-# dies loudly. A correction that no family can express yet is NOT silently
-# skipped — it dies here, which is the tripwire that says the family list
-# needs to grow.
+# commits the round to the default branch with the round number in the message,
+# and re-dispatches the chapter workflow at the next round — which runs the ten
+# properties and their red twins against the patch before anything ships. That
+# is the gate, and it lives where the film gets built, so a correction costs
+# minutes here and a bad one dies in the chapter run, loudly.
 
 on:
   workflow_dispatch:
@@ -63,7 +51,7 @@ jobs:
   correct:
     name: round ${{ inputs.round }}, the ${{ inputs.family }} family
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
 
