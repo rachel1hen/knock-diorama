@@ -8,7 +8,9 @@ name: chapter
 #   1. builds   — bundle, voice timings on the film clock, the mix
 #   2. renders  — the picture, frame by frame, in software (no GPU up here),
 #      in four slices on four runners, joined back into one film
-#   3. verifies — the ten properties and their red twins, on the render
+#   3. verifies — the ten properties and their red twins, each in its own
+#      job beside the render (the checks read the tree, not the film), and
+#      the whole video frame by frame once it is joined
 #   4. judges   — gemma4:12b and mimo-v2.6:latest, both seeing the stills
 #      pulled from the finished film, blinded afterwards into the A/B
 #   5. uploads  — the finished film to YouTube, PRIVATE until the owner says
@@ -247,19 +249,6 @@ jobs:
       - name: the soundtrack in, the master out
         run: node tools/mux.mjs
 
-      # render-is-pure asks the picture twice — same clock, two ways — so the
-      # checks draw frames: a browser, on a runner with no GPU, rendering in
-      # software. The old film job got its chromium from the render step it
-      # owned; the join job renders nothing, so it installs its own. (The red
-      # twins borrow this same HOME cache — their trees link node_modules.)
-      - name: the browser the checks draw with
-        run: node node_modules/playwright-core/cli.js install chromium --with-deps
-
-      - name: the properties, and the red twins that can fail
-        run: |
-          node verify/check.mjs
-          node verify/red.mjs
-
       # the whole video, machine-checked: every one of the 12,908 frames
       # against black, flash and the clock, plus the sound that ships beside it
       - name: the entire video, frame by frame
@@ -285,6 +274,56 @@ jobs:
           path: shots/
           retention-days: 1
           if-no-files-found: error
+
+  # The ten checks, each in its own job beside the render, each with the twin
+  # that proves it can fail: the properties read the tree the prepare job
+  # built, not the film, so they run while the picture is drawing instead of
+  # after it (the join used to spend an hour here, serially, after the mux).
+  # render-is-pure asks the picture twice, so these jobs draw: a browser, on a
+  # runner with no GPU, rendering in software. The release waits for them.
+  properties:
+    name: ${{ matrix.property }}
+    runs-on: ubuntu-latest
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        property:
+          - shots-match-lines
+          - shot-changes-only-what-it-names
+          - clock-and-shots-determine-the-frame
+          - render-is-pure
+          - type-ends-with-the-voice
+          - type-fits-its-band
+          - motion-inside-a-shot
+          - speakers-are-named
+          - painted-words-are-the-chapters
+          - cast-colours-are-far-apart
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: the dependencies the bundle and the tools need
+        run: npm ci
+
+      - name: the bundle the checks read
+        run: node build.mjs
+
+      - name: the browser the checks draw with
+        run: node node_modules/playwright-core/cli.js install chromium --with-deps
+
+      - name: the property
+        run: node verify/check.mjs ${{ matrix.property }}
+
+      # the failing twin, beside the property it kills: same job, same tree,
+      # one seeded defect. Its trees link node_modules and borrow this job's
+      # browser.
+      - name: the twin that proves the property can fail
+        run: node verify/red.mjs ${{ matrix.property }}
 
   judges:
     name: judged by ${{ matrix.seat }}, shard ${{ matrix.shard }} of 2
@@ -421,8 +460,8 @@ jobs:
   release:
     name: the film, on YouTube
     runs-on: ubuntu-latest
-    needs: [film, judges, verdict]
-    if: ${{ !cancelled() && needs.film.result == 'success' && (needs.judges.result == 'success' || needs.judges.result == 'skipped') && (needs.verdict.result == 'skipped' || needs.verdict.result == 'success') && inputs.upload }}
+    needs: [film, judges, verdict, properties]
+    if: ${{ !cancelled() && needs.film.result == 'success' && (needs.judges.result == 'success' || needs.judges.result == 'skipped') && (needs.verdict.result == 'skipped' || needs.verdict.result == 'success') && needs.properties.result == 'success' && inputs.upload }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
