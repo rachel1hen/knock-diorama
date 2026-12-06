@@ -300,7 +300,11 @@ jobs:
           - speakers-are-named
           - painted-words-are-the-chapters
           - cast-colours-are-far-apart
-    timeout-minutes: 60
+    # render-is-pure and its twin are the heavy pair: the check draws every
+    # beat point twice (fresh and swept) and the twin draws it all again — the
+    # first full runs measured that pair near an hour on a software renderer,
+    # so 120 leaves the work room while still naming a hang
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
 
