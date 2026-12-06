@@ -98,6 +98,13 @@ jobs:
       - name: the bundle the checks read
         run: node build.mjs
 
+      # half the properties ask the picture twice (the type sits in the frame,
+      # the frame must be the same however the clock got there), so the checks
+      # draw: a browser, on a runner with no GPU. Its trees link node_modules;
+      # the twins borrow this job's browser cache.
+      - name: the browser the checks draw with
+        run: node node_modules/playwright-core/cli.js install chromium --with-deps
+
       - name: the property
         run: node verify/check.mjs ${{ matrix.property }}
 

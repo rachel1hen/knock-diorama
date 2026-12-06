@@ -149,8 +149,12 @@ if (fs.existsSync(mix)) {
 // 6. the contact sheet holds one frame per line
 const sheet = fs.existsSync(path.join(OUT, 'sheet-1.jpg')) ? 'sheet-1.jpg'
   : fs.existsSync(path.join(OUT, 'sheet-2.jpg')) ? 'sheet-2.jpg' : null;
+// one still per line, counted exactly: the -b second looks and the cards sit
+// beside the sibling the count names, they are not a violation of it — a
+// count that swallowed "line011-b.png" would fail a film whose stills were
+// every one drawn
 const frames = fs.existsSync(path.join(ROOT, 'shots'))
-  ? fs.readdirSync(path.join(ROOT, 'shots')).filter((f) => f.startsWith('line')).length
+  ? fs.readdirSync(path.join(ROOT, 'shots')).filter((f) => /^line\d+\.png$/.test(f)).length
   : 0;
 check(frames === LINES.length, `${frames} stills, one per line`, `${frames} stills for ${LINES.length} lines`);
 if (!sheet) problems.push('the contact sheet is missing (out/sheet-1.jpg)');

@@ -249,15 +249,16 @@ jobs:
       - name: the soundtrack in, the master out
         run: node tools/mux.mjs
 
+      # the stills come before the gate that counts them: the judges see what
+      # the film shows, so one frame per line is pulled from this render, and
+      # the frame-by-frame check below holds the count against the chapter
+      - name: the stills, pulled from the finished film
+        run: node tools/extract_frames.mjs --from out/the-knock.mp4 --multi
+
       # the whole video, machine-checked: every one of the 12,908 frames
       # against black, flash and the clock, plus the sound that ships beside it
       - name: the entire video, frame by frame
         run: node tools/check_film.mjs
-
-      # the judges see what the film shows, not what the stills folder
-      # remembers: one frame per line, pulled from this render
-      - name: the stills, pulled from the finished film
-        run: node tools/extract_frames.mjs --from out/the-knock.mp4 --multi
 
       - name: the film, for the release job
         uses: actions/upload-artifact@v7
