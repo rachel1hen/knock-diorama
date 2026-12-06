@@ -87,6 +87,20 @@ switch (values.family) {
     console.log(`family cam: shot ${shot} reframed${pos ? ', pos' : ''}${tgt ? ', tgt' : ''}`);
     break;
   }
+  // a material that reads wrong in the picture (the cloth bag that clips to
+  // white, a wall too bright): its hex moves, one named call
+  case 'material': {
+    const { call, hex } = params;
+    if (!/^[a-zA-Z]+$/.test(call ?? '') || !/^#[0-9a-fA-F]{6}$/.test(hex ?? '')) {
+      die('material needs {"call": "<colour name in set.js>", "hex": "#rrggbb"}');
+    }
+    const s = fs.readFileSync('src/scene/set.js', 'utf8');
+    const re = new RegExp(`(    ${call}: mat\\(')#[0-9a-fA-F]{6}(')`);
+    if (!re.test(s)) die(`set.js has no ${call} colour`);
+    fs.writeFileSync('src/scene/set.js', s.replace(re, `$1${hex.toLowerCase()}$2`));
+    console.log(`family material: ${call} now ${hex}`);
+    break;
+  }
   default:
-    die(`unknown family "${values.family}" — words, cast-colour, cam`);
+    die(`unknown family "${values.family}" — words, cast-colour, cam, material`);
 }

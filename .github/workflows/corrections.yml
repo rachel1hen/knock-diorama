@@ -30,11 +30,11 @@ on:
         default: '2'
         type: string
       family:
-        description: which correction family (words | cast-colour | cam)
+        description: which correction family (words | cast-colour | cam | material)
         required: true
         default: words
         type: choice
-        options: [words, cast-colour, cam]
+        options: [words, cast-colour, cam, material]
       params:
         description: the family's parameters, as JSON
         required: true
