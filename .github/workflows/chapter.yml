@@ -57,6 +57,11 @@ on:
         required: true
         default: true
         type: boolean
+      bench:
+        description: also run the batch bench (llama-server beside Ollama, same smoke stills, per-call seconds in the raw records)
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -282,16 +287,25 @@ jobs:
           if-no-files-found: error
 
   judges:
-    name: judged by ${{ matrix.seat }}
+    name: judged by ${{ matrix.seat }}, shard ${{ matrix.shard }} of 2
     runs-on: ubuntu-latest
     needs: film
     strategy:
       fail-fast: false
       matrix:
+        # a seat is split across two runners, each its own 16 GB and its own
+        # pulled model: depth in judges comes from machines, not from one
+        # server's queue. The blind A/B stays intact — both shards of a seat
+        # are the same model; the compare happens between seats.
         seat: [gemma4:12b, mimo-v2.6:latest]
+        shard: [0, 1]
     env:
       # an artifact name may not hold a colon, and the model tag is the name
       SEAT_SLUG: ${{ matrix.seat }}
+      SHARD: ${{ matrix.shard }}
+      # one box bakes one, maybe two calls of a 12B in its 16 GB: the pool is
+      # the depth, the server's queue is its own problem
+      KNOCK_VISION_CONCURRENCY: '2'
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v7
@@ -336,7 +350,9 @@ jobs:
             --pass "${{ inputs.judge-pass }}" \
             --model "${{ matrix.seat }}" \
             --host http://127.0.0.1:11434 \
-            --timeout 600
+            --timeout 600 \
+            --shard "${SHARD}/2" \
+            --out ".100x/vision/findings-${SEAT_SLUG}-shard${SHARD}.md"
 
       - if: inputs.judges == 'both' || inputs.judges == matrix.seat
         name: what this seat saw
@@ -376,6 +392,18 @@ jobs:
           path: .100x/vision/raw/
           merge-multiple: true
 
+      - name: the seats' shard findings, back as one file per seat
+        uses: actions/download-artifact@v7
+        with:
+          pattern: vision-findings-*
+          path: .100x/vision/
+          merge-multiple: true
+
+      # the shards write one file per (seat, shard); the verdict reads one file
+      # per seat, ordered by still name, exactly as a serial pass produced
+      - name: the findings, joined back whole
+        run: node tools/merge_findings.mjs
+
       - name: the machine gate, and the claims only a watcher can judge
         run: node tools/triage_judgements.mjs
 
@@ -384,7 +412,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: vision-verdict-chapter-${{ inputs.chapter }}
-          path: .100x/vision/verdict.*
+          path: |
+            .100x/vision/verdict.*
+            .100x/vision/findings-*.md
           retention-days: 1
           if-no-files-found: error
 
@@ -440,3 +470,83 @@ jobs:
           path: .100x/vision/ab/
           retention-days: 1
           if-no-files-found: ignore
+
+  # The batch bench: llama-server beside Ollama, the same smoke stills, the
+  # same two-call depth, per-call seconds in the raw records. It rides a real
+  # judged pass when the dispatcher asks for it, and its numbers — not a
+  # preference — pick the lane default. Ollama is a wrapper over llama.cpp
+  # whose continuous batching is an env knob; llama-server is the batcher
+  # itself. On four CPU cores the slots share the same cores (depth is
+  # overlap, not multiples — the multiples are the judge shards' runners),
+  # so the bench measures what actually pays.
+  bench:
+    name: the batch bench — llama-server beside Ollama
+    runs-on: ubuntu-latest
+    if: inputs.bench
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Ollama, pinned to the version the manifest was verified on
+        uses: ai-action/setup-ollama@v2
+        with:
+          version: 0.40.21
+
+      # the smoke pass needs the one still that stays in the tree: line011,
+      # the four questions, no artifact download
+      - name: the seat, pulled for both stacks
+        run: ollama pull gemma4:12b
+
+      - name: the weights, where the daemon keeps them
+        run: |
+          BLOB=$(node tools/llama_gguf.mjs gemma4:12b | head -1)
+          PROJ=$(node tools/llama_gguf.mjs gemma4:12b | tail -1)
+          echo "GGUF=$BLOB" >> "$GITHUB_ENV"
+          if [ "$PROJ" != "$BLOB" ]; then echo "MMPROJ=$PROJ" >> "$GITHUB_ENV"; fi
+          stat -c '%n %s bytes' "$BLOB" ${PROJ:+"$PROJ"}
+
+      - name: llama-server, its latest release for this runner
+        run: |
+          mkdir -p llama
+          curl -sSL https://api.github.com/repos/ggml-orgs/llama.cpp/releases/latest \
+            | grep -o 'https://[^"]*bin-ubuntu-x64[^"]*\.zip' | head -1 > llama-url.txt
+          curl -sSL -o llama/llama.zip "$(cat llama-url.txt)"
+          (cd llama && python3 -c "import zipfile; zipfile.ZipFile('llama.zip').extractall()")
+
+      - name: the server, two slices of the batch
+        run: |
+          SERVER=$(find llama -name llama-server -type f | head -1)
+          ARGS="--alias gemma4:12b --port 8080 --parallel 2"
+          [ -n "$MMPROJ" ] && ARGS="$ARGS --mmproj $MMPROJ"
+          nohup "$SERVER" -m "$GGUF" $ARGS > /tmp/llama.log 2>&1 &
+          for i in $(seq 1 120); do curl -sf http://127.0.0.1:8080/health > /dev/null && break; sleep 2; done
+          curl -sf http://127.0.0.1:8080/health || { echo "llama-server did not come up"; tail -20 /tmp/llama.log; exit 1; }
+
+      - name: the llama.cpp pass, the smoke stills
+        run: |
+          KNOCK_VISION_TRANSPORT=llamacpp node tools/vision_judge.mjs \
+            --pass smoke --model gemma4:12b --host http://127.0.0.1:8080 --timeout 600 \
+            --out .100x/vision/findings-gemma4-12b-llamacpp.md
+          mv .100x/vision/raw/gemma4-12b .100x/vision/raw/gemma4-12b-llamacpp
+
+      - name: the Ollama pass, the same stills, the same two-call depth
+        run: |
+          if ! curl -sf http://127.0.0.1:11434/api/version; then
+            OLLAMA_NUM_PARALLEL=2 nohup ollama serve > /tmp/ollama.log 2>&1 &
+          fi
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:11434/api/version && break; sleep 1; done
+          curl -sf http://127.0.0.1:11434/api/version || { echo "the Ollama server did not come up"; cat /tmp/ollama.log; exit 1; }
+          KNOCK_VISION_CONCURRENCY=2 node tools/vision_judge.mjs \
+            --pass smoke --model gemma4:12b --host http://127.0.0.1:11434 --timeout 600
+
+      - name: what each stack answered, and how long each call took
+        uses: actions/upload-artifact@v7
+        with:
+          name: vision-bench-chapter-${{ inputs.chapter }}
+          path: .100x/vision/raw/
+          retention-days: 1
+          if-no-files-found: error
