@@ -84,7 +84,10 @@ jobs:
           - speakers-are-named
           - painted-words-are-the-chapters
           - cast-colours-are-far-apart
-    timeout-minutes: 30
+    # render-is-pure draws the picture twice at every beat point and its twin
+    # draws it all again — measured near an hour on a software renderer — so
+    # 120 leaves the work room and still names a hang
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
 
