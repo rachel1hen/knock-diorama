@@ -6,7 +6,8 @@ name: chapter
 # rendered as the wrong film), and it:
 #
 #   1. builds   — bundle, voice timings on the film clock, the mix
-#   2. renders  — the picture, frame by frame, in software (no GPU up here)
+#   2. renders  — the picture, frame by frame, in software (no GPU up here),
+#      in four slices on four runners, joined back into one film
 #   3. verifies — the ten properties and their red twins, on the render
 #   4. judges   — gemma4:12b and mimo-v2.6:latest, both seeing the stills
 #      pulled from the finished film, blinded afterwards into the A/B
@@ -65,13 +66,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  film:
-    name: the film, built and checked
+  prepare:
+    name: the build, the clock, the voices, the mix
     runs-on: ubuntu-latest
-    # the picture is drawn in software on 4 cores: 537 s of film at 24 fps is
-    # 12,908 frames, and minutes each on this runner. 360 is the ceiling a
-    # job may ask for, and this is the job that spends it.
-    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v7
 
@@ -117,10 +114,130 @@ jobs:
           pip install numpy
           node tools/py.mjs tools/mix.py
 
-      - name: the picture, rendered in software
+      - name: the built page, for every slice to draw
+        uses: actions/upload-artifact@v7
+        with:
+          name: page-chapter-${{ inputs.chapter }}
+          path: dist/
+          retention-days: 1
+          if-no-files-found: error
+          # index.html beside it: build.mjs writes the page as well as the
+          # bundle, and a slice must draw the same page the build produced
+      - name: the page the bundle loads
+        uses: actions/upload-artifact@v7
+        with:
+          name: index-chapter-${{ inputs.chapter }}
+          path: index.html
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: the mix, for the join to carry
+        uses: actions/upload-artifact@v7
+        with:
+          name: mix-chapter-${{ inputs.chapter }}
+          path: out/mix.wav
+          retention-days: 1
+          if-no-files-found: error
+
+  render:
+    name: slice ${{ matrix.slice }} of 4
+    runs-on: ubuntu-latest
+    needs: prepare
+    strategy:
+      fail-fast: true
+      matrix:
+        slice: [0, 1, 2, 3]
+    # one slice is a quarter of the film: the picture is drawn in software on
+    # 4 cores, 12,908 frames, minutes each, so the whole film serial was
+    # 4.5 hours on one runner and a quarter of it is ~70 minutes on four
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: ffmpeg, and the probe with it
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: dependencies
+        run: npm ci
+
+      # the frame is a function of the clock: a slice draws on its own, and
+      # the built page is the same one for every slice
+      - name: the page this slice draws
+        uses: actions/download-artifact@v7
+        with:
+          pattern: page-chapter-${{ inputs.chapter }}
+          path: dist/
+          merge-multiple: true
+
+      - name: the page itself
+        uses: actions/download-artifact@v7
+        with:
+          name: index-chapter-${{ inputs.chapter }}
+          path: .
+
+      - name: the picture, one slice of four, in software
         run: |
           node node_modules/playwright-core/cli.js install chromium --with-deps
-          node tools/render.mjs --swiftshader --workers 4
+          node tools/render.mjs --swiftshader --workers 4 \
+            --slice ${{ matrix.slice }} --slices 4 \
+            --out out/slice-${{ matrix.slice }}.mp4
+
+      - name: this slice, for the join
+        uses: actions/upload-artifact@v7
+        with:
+          name: slice-chapter-${{ inputs.chapter }}-${{ matrix.slice }}
+          path: out/slice-${{ matrix.slice }}.mp4
+          retention-days: 1
+          if-no-files-found: error
+
+  film:
+    name: the film, built and checked
+    runs-on: ubuntu-latest
+    needs: [prepare, render]
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: ffmpeg, and the probe with it
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: dependencies, and the bundle the checks read
+        run: |
+          npm ci
+          node build.mjs
+
+      # each matching artifact lands in its own directory under out/slices/,
+      # and the file inside is named slice-N.mp4 by the renderer
+      - name: the four slices, back into one film
+        uses: actions/download-artifact@v7
+        with:
+          pattern: slice-chapter-${{ inputs.chapter }}-*
+          path: out/slices/
+
+      # the same whole-picture concat the renderer joins its workers with:
+      # every segment opens on an IDR, so the copy-join is a paste
+      - name: the slices joined
+        run: |
+          mkdir -p out
+          cd out/slices
+          find . -name 'slice-*.mp4' | sort -t- -k2 -n > segs.txt
+          sed -i "s|^|file '|; s|$|'|" segs.txt
+          cat segs.txt
+          ffmpeg -y -loglevel error -f concat -safe 0 -i segs.txt -c copy ../video.mp4
+
+      - name: the mix, for the master
+        uses: actions/download-artifact@v7
+        with:
+          name: mix-chapter-${{ inputs.chapter }}
+          path: out/
 
       - name: the soundtrack in, the master out
         run: node tools/mux.mjs

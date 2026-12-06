@@ -127,6 +127,10 @@ await Promise.all([...Array(WORKERS)].map(async (_, w) => {
     '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '14',
     '-pix_fmt', 'yuv420p', '-color_range', 'tv',
     '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
+    // every segment starts on an IDR: the workers' and the slices' segments are
+    // joined with -c copy, and a segment that opens mid-GOP shows its first
+    // frames as garbage until the next keyframe arrives
+    '-force_key_frames', '0',
     `seg_${w}.mp4`,
   ], { cwd: segDir, stdio: ['pipe', 'inherit', 'inherit'] });
   let dead = null;

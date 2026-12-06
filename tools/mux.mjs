@@ -9,10 +9,20 @@
 // and a phone at half volume should still carry the words. The judge measured
 // the last master at -17.5 and asked for it two decibels up.
 //
-// The ceiling is a true peak and it is measured, not asked for. One-pass
-// loudnorm carries a TP target but cannot hold it, and an AAC encoder overshoots
-// on top of whatever it is given, so the soundtrack is levelled, measured,
-// brought down if it is over, encoded, and measured again as delivered.
+// The ceiling is a true peak and it is measured, not asked for. Loudnorm is
+// run twice: once to measure the mix's shape (integrated, true peak, LRA,
+// threshold, offset), once in linear mode to apply the fixed gain that
+// measurement says — no dynamic pass underneath the corrections. The old
+// chain ran every trim through one-pass loudnorm, whose dynamic gain
+// re-adapted to the trim: on a peaky mix the delivered true peak moved -0.3,
+// -1.05, then back to -0.3 across turns while the correction ran to -1.9 dB,
+// and the gate killed a master whose words were already in the picture. A
+// gain applied to an already-levelled file is a gain the file keeps.
+//
+// An AAC encoder still overshoots whatever it is handed, so the film is
+// encoded, measured as delivered, and trimmed toward the ceiling with a
+// straight gain — converge from either side, stop within TOL, and fail loudly
+// rather than ship quietly over the line.
 //
 // There is no soft subtitle track in the film. The words are in the picture,
 // in the film's own type, low and to the left, and a second copy of the same
@@ -48,6 +58,28 @@ function truePeak(file) {
   return null;
 }
 
+/** The mix's measured shape, for loudnorm's two-pass linear mode. */
+function measure(file) {
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-i', file,
+    '-af', 'loudnorm=print_format=summary', '-f', 'null', '-'],
+  { encoding: 'utf8', maxBuffer: 1 << 28 });
+  const out = `${r.stdout || ''}\n${r.stderr || ''}`;
+  const get = (key) => {
+    for (const line of out.split('\n')) {
+      if (line.includes(key)) {
+        const value = line.split(key + ':')[1].trim().split(/\s+/)[0];
+        const n = Number(value);
+        if (Number.isFinite(n)) return n;
+      }
+    }
+    return null;
+  };
+  return {
+    i: get('Input Integrated'), tp: get('Input True Peak'),
+    lra: get('Input LRA'), thresh: get('Input Threshold'), offset: get('Target Offset'),
+  };
+}
+
 // paths are read from where the command was run: the project's own folder
 // when it is rendered here, the repository root when CI joins it
 const HERE = process.cwd();
@@ -80,18 +112,35 @@ const dur = Number(execFileSync('ffprobe', [
 // that is what folded the whole nine minutes into 3.8 LU of range. Loudnorm
 // alone puts the film at -14.3 LUFS with 7.1 LU of range, which is where a
 // film wants to sit: a phone at half volume still carries the words.
+//
+// Two-pass linear loudnorm: measured once, applied once as a fixed gain —
+// and linear mode holds the TP target by reducing that gain rather than
+// re-levelling per frame. If the mix cannot be measured, the pass fails
+// loudly: a mux that cannot hear its own input should not ship a film.
+const m = measure(AUDIO);
+for (const [k, v] of Object.entries(m)) {
+  if (v === null) { console.error(`ffmpeg cannot measure the mix (${k})`); process.exit(1); }
+}
 const levelled = path.join(os.tmpdir(), `knock-mix-${process.pid}.wav`);
-const levelOnce = (gainDb = 0) => execFileSync('ffmpeg', [
+const levelOnce = () => execFileSync('ffmpeg', [
   '-y', '-loglevel', 'error', '-i', AUDIO,
-  '-af', `loudnorm=I=${LUFS}:TP=${PEAK}:LRA=11${gainDb ? `,volume=${gainDb}dB` : ''}`,
+  '-af', `loudnorm=I=${LUFS}:TP=${PEAK}:LRA=11:measured_I=${m.i}:measured_TP=${m.tp}:` +
+    `measured_LRA=${m.lra}:measured_thresh=${m.thresh}:offset=${m.offset}:linear=true`,
   '-ar', '48000', '-ac', '2', levelled,
 ], { stdio: ['ignore', 'ignore', 'ignore'] });
+// a straight trim of the levelled track: no loudnorm underneath it, so the
+// delivered peak moves exactly by the gain
+const trimmed = path.join(os.tmpdir(), `knock-mix-trim-${process.pid}.wav`);
+const trim = (gainDb) => execFileSync('ffmpeg', [
+  '-y', '-loglevel', 'error', '-i', levelled,
+  '-af', `volume=${gainDb}dB`, '-ar', '48000', '-ac', '2', trimmed,
+], { stdio: ['ignore', 'ignore', 'ignore'] });
 
-const encode = () => {
+const encode = (audioFile) => {
   try {
     return execFileSync('ffmpeg', [
       '-y', '-loglevel', 'error',
-      '-i', VIDEO, '-i', levelled,
+      '-i', VIDEO, '-i', audioFile,
       '-map', '0:v:0', '-map', '1:a:0',
       '-c:v', 'copy',
       '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2',
@@ -107,25 +156,24 @@ try {
   // Loudnorm carries a TP target but cannot hold it, and the AAC encoder
   // overshoots on top of whatever it is given, so the only figure that counts
   // is the one in the file that ships. The film is encoded, its true peak
-  // measured, and the track moved until the delivered file is inside the
-  // ceiling — and the mux says so rather than shipping quietly over the line.
+  // measured as delivered, and the levelled track trimmed until the delivered
+  // file is inside the ceiling — the mux says so rather than shipping quietly
+  // over the line. The trim is a gain on an already-levelled file, so the
+  // delivered peak moves by exactly that gain: the loop converges from either
+  // side in a turn or two, which is what the old loudnorm-underneath version
+  // could not promise.
   let correction = 0;
   levelOnce();
-  encode();
+  encode(levelled);
   let delivered = truePeak(OUT);
-  // Converge, not just descend. A gain applied in front of one-pass loudnorm does
-  // not move the peak by that gain, so a correction aimed at the ceiling can
-  // land a decibel past it — and a film two decibels under the line is two
-  // decibels quieter than it was made to be. The loop therefore corrects from
-  // either side and stops within TOL of the ceiling.
   for (let turn = 0; turn < 4 && delivered !== null && Math.abs(delivered - PEAK) > TOL; turn++) {
     // aim a tenth of a decibel under: the measurement itself moves a little
     // between encodes, and landing exactly on the line means landing over it
     const step = Math.round((PEAK - 0.15 - delivered) * 10) / 10;
     if (step === 0) break;
     correction = Math.round((correction + step) * 10) / 10;
-    levelOnce(correction);
-    encode();
+    trim(correction);
+    encode(trimmed);
     delivered = truePeak(OUT);
   }
 
@@ -141,7 +189,7 @@ try {
     process.exit(1);
   }
 } finally {
-  fs.rmSync(levelled, { force: true });
+  for (const f of [levelled, trimmed]) fs.rmSync(f, { force: true });
 }
 
 // The raw render is not the film: it has no sound and no subtitles. Left in
