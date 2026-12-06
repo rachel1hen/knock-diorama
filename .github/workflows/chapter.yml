@@ -242,6 +242,14 @@ jobs:
       - name: the soundtrack in, the master out
         run: node tools/mux.mjs
 
+      # render-is-pure asks the picture twice — same clock, two ways — so the
+      # checks draw frames: a browser, on a runner with no GPU, rendering in
+      # software. The old film job got its chromium from the render step it
+      # owned; the join job renders nothing, so it installs its own. (The red
+      # twins borrow this same HOME cache — their trees link node_modules.)
+      - name: the browser the checks draw with
+        run: node node_modules/playwright-core/cli.js install chromium --with-deps
+
       - name: the properties, and the red twins that can fail
         run: |
           node verify/check.mjs
