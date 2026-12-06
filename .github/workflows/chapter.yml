@@ -84,6 +84,11 @@ jobs:
         with:
           python-version: '3.12'
 
+      # ffmpeg and ffprobe carry the mix, the render's segments, the mux and
+      # the still extracts — the runner image cannot be trusted to carry them
+      - name: ffmpeg, and the probe with it
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
       - name: the chapter this repo actually holds
         run: |
           file="source/chapter_${{ inputs.chapter }}.txt"
