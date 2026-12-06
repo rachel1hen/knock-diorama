@@ -3,13 +3,18 @@ name: diorama verify
 # The chapter's checks, on every push that touches the film. Commit ece7cd2
 # promised this workflow and never added the file, which is why a cast colour
 # defect once survived four judge rounds: a check nobody runs cannot fail at
-# anyone. Now it runs at the push, on one runner, in minutes — cheap enough
-# to be a push hook and not a nightly.
+# anyone.
 #
 # What runs: the story lint, the framings (each camera's frame, asked of the
 # picture rather than assumed), the ten properties each check names and can
 # fail, and the ten failing twins that prove each property can catch its own
 # defect.
+#
+# The properties are a matrix, one job per name, each with its property's own
+# red twin beside it: the old single job spent 11.5 minutes drawing framings
+# and then died at the thirty-minute wall with the twins never reached — a
+# red twin that has never run cannot catch anything. Split, the whole verify
+# is about as slow as its longest single property.
 
 on:
   push:
@@ -32,7 +37,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  verify:
+  # the framings ask the picture which actors are in frame, so they draw
+  # frames: a browser, on a runner with no GPU, rendering in software
+  framings:
+    name: the framings, asked of the picture
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -51,15 +59,50 @@ jobs:
       - name: lint, and the story it tells
         run: node tools/check_story.mjs
 
-      # the framings ask the picture which actors are in frame, so they draw
-      # frames: a browser, on a runner with no GPU, rendering in software
-      - name: the framings, asked of the picture
+      - name: the framings, drawn and asked
         run: |
           node node_modules/playwright-core/cli.js install chromium --with-deps
           node tools/shot_view.mjs
 
-      - name: the ten properties
-        run: node verify/check.mjs
+  # one job per property, each beside the twin that proves it can fail: a
+  # property that hangs names itself in its own 30-minute job, and no
+  # property waits on another's render
+  properties:
+    name: ${{ matrix.property }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        property:
+          - shots-match-lines
+          - shot-changes-only-what-it-names
+          - clock-and-shots-determine-the-frame
+          - render-is-pure
+          - type-ends-with-the-voice
+          - type-fits-its-band
+          - motion-inside-a-shot
+          - speakers-are-named
+          - painted-words-are-the-chapters
+          - cast-colours-are-far-apart
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
 
-      - name: the red twins that prove each property can fail
-        run: node verify/red.mjs
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: the dependencies the bundle and the tools need
+        run: npm ci
+
+      - name: the bundle the checks read
+        run: node build.mjs
+
+      - name: the property
+        run: node verify/check.mjs ${{ matrix.property }}
+
+      # the failing twin, beside the property it kills: same job, same tree
+      # state, one seeded defect — the red run the old single job never had
+      # the clock to reach
+      - name: the twin that proves the property can fail
+        run: node verify/red.mjs ${{ matrix.property }}

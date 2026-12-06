@@ -1,6 +1,8 @@
 // Seed one defect per property and keep the failing run.
 //
-//   node verify/red.mjs
+//   node verify/red.mjs            every twin
+//   node verify/red.mjs <id>       one twin (the CI matrix runs them this way,
+//                                  each twin beside the property it kills)
 //
 // A check that has never failed proves nothing, so each property gets a
 // throwaway copy of the code with one flaw in it, and the check has to catch
@@ -143,7 +145,13 @@ const DEFECTS = {
 };
 
 let incomplete = 0;
+const only = process.argv[2];
+if (only && !(only in DEFECTS)) {
+  console.error(`no twin named ${only}: ${Object.keys(DEFECTS).join(', ')}`);
+  process.exit(2);
+}
 for (const [id, defect] of Object.entries(DEFECTS)) {
+  if (only && id !== only) continue;
   process.stdout.write(`# ${id}: ${defect.why}\n`);
   const dir = makeTree(id);
   defect.seed(dir);
@@ -169,4 +177,4 @@ if (incomplete) {
   console.log(`\n${incomplete} check(s) could not fail`);
   process.exit(1);
 }
-console.log(`\nevery check has a failing run in verify/red/`);
+console.log(`\n${only ? `the check ${only} has` : 'every check has'} a failing run in verify/red/`);
