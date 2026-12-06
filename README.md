@@ -49,10 +49,9 @@ npm run verify       # the film's properties, and whether the checks can fail
 npm run render       # render the film and mux the sound into it (four workers, ~15 min)
 ```
 
-The film is also drawn on GitHub Actions, in the `knock` repo on the branch
-`diorama`: twenty runners each draw a slice, a job mixes the sound and the
-subtitles, a join job muxes and checks the film, and the NVIDIA judge reads
-the result. `npm run render` is what to run while changing a shot; CI is what
+The film is drawn on GitHub Actions too, here: the `chapter` workflow
+dispatches, never pushes — a chapter is a release, and releases are started
+by hand. `npm run render` is what to run while changing a shot; CI is what
 draws the film that ships.
 
 ## What a shot can and cannot show
@@ -160,8 +159,16 @@ node tools/decider_judge.mjs --pass owed --model pplx-decider-flash:4b   # the d
 `--pass` is `owed` (lines 44-71 and the end card — what the film is still owed
 a look at), `full` (all 71), or `smoke` (one still). A pass writes
 `.100x/vision/findings-<model>.md` and one raw answer per (still, question)
-under `.100x/vision/raw/`, each naming the still it saw and the byte length
-it read.
+under `.100x/vision/raw/`, each naming the still it saw, the byte length it
+read, and the seconds the call took.
+
+The pass has two knobs, both defaulting to the historical shape:
+`KNOCK_VISION_CONCURRENCY` keeps N calls in flight against the one loaded
+model (default 1 — one call at a time; a box bakes one, maybe two calls of a
+12B in its 16 GB), and `KNOCK_VISION_TRANSPORT` picks the server shape:
+`ollama` (`/api/chat`) or `llamacpp` (llama-server, `/v1/chat/completions`).
+`--shard i/n` splits the still list by sorted filename — the same split
+every runner computes — so a seat's pass runs on several machines at once.
 
 What the judge cannot do, on purpose: a still cannot show motion, sound, or
 anything off-frame, so nothing is asked about those and a model that says
@@ -182,11 +189,12 @@ Actions → chapter → Run workflow → chapter 2
 ```
 
 `.github/workflows/chapter.yml` runs, in order: the bundle and the voices'
-places on the clock, the mix, the picture (rendered in software on the
-runner, `--swiftshader`), the ten properties and their red twins, the stills
-pulled from the finished film, both vision seats (`smoke` by default — set
-`judge-pass: owed` for lines 44-71 and the end card, at CPU-seat speed),
-the blind A/B of their raw answers, and then the upload.
+places on the clock, the mix, the picture — drawn in software, a quarter of
+the film on each of four runners, joined back into one file — the ten
+properties and their red twins, the stills pulled from the finished film,
+both vision seats (each split across two runners, `smoke` by default — set
+`judge-pass: owed` for lines 44-71 and the end card, at CPU-seat speed), the
+blind A/B of their raw answers, and then the upload.
 
 The one human gate is the credential, and it is yours: `YT_AUTH_JSON` — the
 OAuth JSON you downloaded from Google Cloud — as a repository secret, plus
@@ -194,8 +202,52 @@ OAuth JSON you downloaded from Google Cloud — as a repository secret, plus
 the upload step fails and leaves the film in the artifacts, which is the
 honest failure: a built film is not a published one.
 
-The picture takes the runner most of an hour at best; the film's masters are
-not in git (a render is 473 MB), so everything travels as one-day artifacts.
+The soundtrack is levelled to -13.5 LUFS and capped at a -1.5 dB true peak,
+and the cap is measured on the file that ships, not asked of the encoder:
+the mix is measured once, loudnormed in one linear pass, and trimmed by
+straight gain until the delivered true peak is inside the ceiling. The mux
+says the figure and fails the job rather than shipping quietly over it.
+
+A quarter of the picture takes a runner about seventy minutes at best; the
+film's masters are not in git (a render is 473 MB), so everything travels as
+one-day artifacts.
+
+## The runners, and what each is for
+
+Every lane exists because silicon is not interchangeable. What each one is
+for:
+
+- **The four render slices** — the picture, drawn in software, a quarter of
+  the film per runner, joined back into one file at the end. A frame is a
+  function of the clock, so a quarter draws on its own and agrees with every
+  other quarter. Equal quarters are not equal minutes, though: the picture
+  costs per scene, so the slice holding the expensive seconds draws slowest,
+  and the film waits for it.
+- **The two judge shards per seat** — each vision seat judges on two
+  runners, each its own 16 GB and its own pulled model. A 12B costs ~8 GB of
+  that 16, so one box bakes one or two calls at a time: depth in judging
+  comes from machines, not from one server's queue. Two calls in flight is
+  the pool's default, and the blind A/B is untouched — both shards of a seat
+  are the same model, and the compare happens between seats. The shard
+  findings join back into one file per seat before the verdict reads them.
+- **The batch bench** — ask for `bench: true` on a chapter dispatch and
+  llama-server runs beside Ollama over the same smoke stills, two calls deep,
+  with per-call seconds in the raw records. Ollama wraps llama.cpp and makes
+  continuous batching an env knob; llama-server is the batcher itself. On
+  four cores the slots share the same cores (depth is overlap, not
+  multiples — the multiples are the judge shards' runners), so the bench,
+  not a preference, names the lane default.
+- **The ten property jobs** — the verify workflow's matrix: one job per
+  property, each with the failing twin that proves it can fail. It replaced
+  a single job that died at thirty minutes with the twins never reached.
+- **The macOS MLX lane** — `molmo3:8b` and `pplx-decider-flash:4b` are
+  MLX-gated: everywhere but Apple silicon they answer "this model requires
+  MLX support". A `macos-latest` runner is their only lane.
+- **The Colab T4 and the Kaggle T4** — free GPUs for the blind A/B. Colab
+  runs in your own Chrome (Google blocks automated sign-ins); Kaggle needs
+  no browser at all once its auth is set.
+- **This laptop** — CPU-only and parked: it carries proof cases when on
+  mains, and nothing by default.
 
 ## How the film is put together
 
